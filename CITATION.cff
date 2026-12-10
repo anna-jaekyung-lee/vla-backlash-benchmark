@@ -7,6 +7,14 @@ authors:
     given-names: Jaekyung
     alias: Anna
 repository-code: "https://github.com/anna-jaekyung-lee/vla-backlash-benchmark"
+doi: 10.5281/zenodo.25036796
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25036796
+    description: "Concept DOI: all versions, resolves to the latest"
+  - type: doi
+    value: 10.5281/zenodo.25036797
+    description: "Version 0.1.1"
 license: MIT
 version: "0.1.1"
 date-released: "2026-12-10"

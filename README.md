@@ -1,5 +1,7 @@
 # Static actuator-health parameters are not enough to evaluate VLA robustness
 
+[![DOI](https://zenodo.org/badge/github/1472544135.svg)](https://doi.org/10.5281/zenodo.25036796)
+
 A co-simulated gear-backlash model for LIBERO, a frozen statistical pipeline
 with one-command reproduction, and a printed single-joint rig for validating
 it on real servos.
@@ -149,11 +151,15 @@ how it was found.
                   Closed-Loop {VLA} Robustness: A Co-Simulated Transmission Benchmark for {LIBERO}},
   year         = {2026},
   howpublished = {\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}},
+  doi          = {10.5281/zenodo.25036796},
   note         = {Preprint v0.1.1}
 }
 ```
 
-GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff).
+GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff). Every release is
+archived on Zenodo: [10.5281/zenodo.25036796](https://doi.org/10.5281/zenodo.25036796) always
+resolves to the latest version; v0.1.1 alone is
+[10.5281/zenodo.25036797](https://doi.org/10.5281/zenodo.25036797).
 
 ## License
 
