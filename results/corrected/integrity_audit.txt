@@ -1,0 +1,51 @@
+
+======================================================================
+data/corrected/libero_diag_scene3_replicate3_FINAL.csv 데이터 무결성 검증
+======================================================================
+  총 줄 수: 177, 헤더 등장 횟수: 1
+  true_success dtype: bool (정상)
+  전체 episode 수: 176
+
+  Severity별 표본 수:
+    backlash=0.0: n=44 (계획 대비 +4)  [OK]
+    backlash=0.01: n=44 (계획 대비 +4)  [OK]
+    backlash=0.1: n=44 (계획 대비 +4)  [OK]
+    backlash=1.0: n=44 (계획 대비 +4)  [OK]
+
+  결측치: 없음 (정상)
+
+  >>> 이 파일은 무결성 검증을 통과, untouched replicate라고 부를 수 있음
+
+======================================================================
+data/corrected/libero_diag_scene4_replicate3_FINAL_v2.csv 데이터 무결성 검증
+======================================================================
+  총 줄 수: 177, 헤더 등장 횟수: 1
+  true_success dtype: bool (정상)
+  전체 episode 수: 176
+
+  Severity별 표본 수:
+    backlash=0.0: n=44 (계획 대비 +4)  [OK]
+    backlash=0.01: n=44 (계획 대비 +4)  [OK]
+    backlash=0.1: n=44 (계획 대비 +4)  [OK]
+    backlash=1.0: n=44 (계획 대비 +4)  [OK]
+
+  결측치: 없음 (정상)
+
+  >>> 이 파일은 무결성 검증을 통과, untouched replicate라고 부를 수 있음
+
+======================================================================
+data/corrected/libero_diag_livingroom2_replicate3_FINAL.csv 데이터 무결성 검증
+======================================================================
+  총 줄 수: 177, 헤더 등장 횟수: 1
+  true_success dtype: bool (정상)
+  전체 episode 수: 176
+
+  Severity별 표본 수:
+    backlash=0.0: n=44 (계획 대비 +4)  [OK]
+    backlash=0.01: n=44 (계획 대비 +4)  [OK]
+    backlash=0.1: n=44 (계획 대비 +4)  [OK]
+    backlash=1.0: n=44 (계획 대비 +4)  [OK]
+
+  결측치: 없음 (정상)
+
+  >>> 이 파일은 무결성 검증을 통과, untouched replicate라고 부를 수 있음

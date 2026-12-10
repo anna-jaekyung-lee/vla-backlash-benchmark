@@ -1,0 +1,25 @@
+item,spec,qty,status,approx_price_KRW,where / search term,used_for,notes
+DYNAMIXEL XL330-M288-T,"288:1, 3.7-6.0 V, TTL, Protocol 2.0",3,have,,,actuators under test,one in the rig at a time
+DYNAMIXEL horn HNX330-N102,XL330-series horn,3,have,,,servo output,HNX430 does not fit XL330
+ROBOTIS U2D2,USB to TTL,1,have,,,PC <-> servo bus,
+U2D2 Power Hub Board (or SMPS2Dynamixel),power injection for the servo bus,1,have (check),,,servo power,the board you used with the 12 V adapter; keep it with the 5 V adapter
+DC adapter,"5 V, >= 3 A, 5.5x2.1 mm barrel",1,have,,,servo power,never 12 V
+MT6835 encoder board + diametric magnet,"21-bit SPI, 'SPI AB 16384' variant",1,ordered,,,load-side angle,measure board outline/holes/magnet when it arrives
+Raspberry Pi Pico H,"RP2040, headers pre-soldered (Pico 2 H also works)",1,to buy,"8,000-10,000",Devicemart / Eleparts / Coupang: 라즈베리파이 피코 H,reads the encoder over SPI,the H version saves soldering; Pico W is fine too
+Micro-USB cable,data-capable (not charge-only),1,to buy / have,"2,000-4,000",마이크로 5핀 데이터 케이블,Pico <-> PC,if the Pico never shows up as a port the cable is charge-only
+Jumper wires female-female,"20 cm, Dupont 2.54 mm",10,to buy,"1,000-2,000",점퍼 케이블 암암 20cm,encoder <-> Pico,6 needed
+Pin header strip,"2.54 mm, straight",1,only if the encoder board has bare pads,500,핀헤더 2.54mm,encoder board,solder at school
+M3 bolt + nut assortment,"pan head, M3x6..20 + nuts",1 kit,to buy,"5,000-10,000",M3 볼트 너트 세트,all M3 fasteners,uses: 4x M3x10 clamp plate; 4x M3x12 deck; 4x M3x16 + 4 nuts encoder board (heads under the board)
+M2x5 self-tapping screw,pan head,8,4 ordered + 4 to buy,"2,000",M2x5 태핑 나사,4 driver -> horn; 4 Pico -> base,horn holes are only 3 mm deep: never longer than M2x5
+M8 hex nut,"steel, ISO 4032 / KS, 13 mm across flats, ~5 g",8,to buy,"100-200 each",철물점 / Coupang: M8 육각너트,load-disk inertia,weigh them (kitchen scale) for the inertia calculation
+Instant glue (CA),,1,have / to buy,"2,000",순간접착제,magnet -> cap; cap -> rotor,
+PLA filament,1.75 mm,~150 g,have,,,printed parts,coupons ~20 g; base ~75 g; rotor ~35 g; rest ~20 g
+M4x10 screw (optional),,4,optional,,,base -> bench or 2020 extrusion,base corner holes are 4.5 mm
+Digital calipers,,1,borrow (school),,,measurements before printing,
+Kitchen scale (0.1 g),,1,borrow / home,,,weigh rotor + nuts (inertia),
+Multimeter,,1,borrow (school),,,check the adapter really gives 5 V,
+Soldering iron,,1,school lab,,,headers on the encoder board if needed,
+Small screwdrivers,PH00 / PH0 / PH1,1 set,have,,,M2 and M3 screws,
+Sandpaper 400 grit or needle file,,1,have / to buy,"1,000",사포 400방,fit adjustments,
+FPX330-H101 hinge frame set,,0,superseded,,,earlier drilled-frame design,not needed
+2020 aluminium extrusion + corner bracket,,0,optional,,,earlier mounting plan,base can sit on the desk

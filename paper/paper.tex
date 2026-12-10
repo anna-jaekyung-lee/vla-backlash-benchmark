@@ -1,0 +1,1150 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Static Actuator-Health Parameters Are Insufficient to\\
+Characterize Closed-Loop VLA Robustness:\\
+A Co-Simulated Transmission Benchmark for LIBERO}
+
+\author{
+Jaekyung (Anna) Lee \\
+Independent Researcher \\
+\url{https://github.com/anna-jaekyung-lee}
+}
+
+\date{Preprint v0.1.1, December 2026 --- simulation results; hardware validation in progress}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Benchmarks for evaluating Vision-Language-Action (VLA) policies under hardware
+degradation typically characterize actuator health with a single imposed
+parameter, such as a global backlash magnitude or friction coefficient, and
+report success against it. We show that this parameter is a poor predictor of
+episode-level outcomes for a closed-loop VLA policy. We introduce a
+Python-layer, co-simulated joint-torque transmission model that intercepts the
+torque commanded by a robosuite operational-space controller and passes it
+through a virtual motor-link spring-damper contact model before it reaches the
+MuJoCo actuators, reproducing backlash-induced free play without modifying the
+7-DoF robot model. Logging both the imposed severity and the realized
+execution state of every rollout of a GR00T~N1.7 policy on three LIBERO tasks,
+and evaluating held-out prediction on a confirmatory replicate collected after
+the analysis pipeline was frozen, we find that: (1) success responds to
+backlash as a step -- any nonzero backlash drops it to a task-specific level
+that does not change measurably with magnitude -- so among degraded episodes
+the imposed magnitude is near chance at discriminating outcomes (AUROC
+0.49--0.58); (2) realized execution state beats the imposed severity before
+any episode has ended: using only the first 200 control steps, which every
+episode reaches, it improves held-out AUROC by 0.13--0.17 in two of three
+tasks (no significant difference in the third); over full episodes the gain
+is larger (0.16--0.34, AUROC 0.89--0.93) and transfers to an independently
+fine-tuned checkpoint and to held-out severities, but full-episode statistics
+partly encode post-outcome behavior because failed episodes run to the step
+limit; and (3) generic motion statistics available from any robot log carry
+most of this signal: transmission-specific state beats the imposed severity
+but adds no significant discrimination on top of generic statistics. A
+causal-mediation probe finds that a reversal-rate marker is not robust to
+conditioning on motion vigor, so we treat it as a marker rather than a
+mechanism. This version corrects an end-effector path-length logging error
+found during pre-release verification (Appendix~\ref{app:leakage}). Code,
+per-episode data, a one-command reproduction of every reported number, and the
+design of a single-joint hardware rig for follow-up validation are available at
+\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Benchmarks that evaluate robot manipulation policies under hardware
+degradation -- worn gears, actuator backlash, thermal derating -- typically
+parameterize the degradation with a single imposed severity value and sweep
+it, reporting task success rate as a function of that value. This protocol
+implicitly assumes that the imposed parameter is the right axis along which
+to characterize robustness: that two episodes run under the same nominal
+backlash magnitude are, from an evaluation standpoint, interchangeable.
+
+We show that for closed-loop Vision-Language-Action (VLA) policies this
+assumption does not hold. The same imposed backlash magnitude produces
+different \emph{realized} transmission behavior depending on how the policy
+moves through the task -- how often it reverses direction, how large its
+commanded torques are, how it responds once tracking error accumulates.
+Two episodes collected under nominal backlash of, say, $0.1$~rad can differ
+substantially in outcome, and that difference is largely invisible to a
+model that only knows the imposed severity.
+
+This motivates a shift in what an actuator-health-aware VLA benchmark
+should measure. Rather than treating the imposed parameter as the primary
+evaluation axis, we argue benchmarks should also record the \emph{realized
+execution state} -- the trajectory-dependent physical quantities the policy
+and transmission actually produced -- and evaluate whether that state
+predicts outcomes better than the imposed parameter alone.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item A Python-layer, co-simulated joint-torque transmission model for
+  robosuite/LIBERO that reproduces backlash-induced free play at the
+  torque-command level with an explicit virtual motor state, developed
+  after confirming that the more direct MuJoCo XML dual-joint approach is
+  structurally incompatible with robosuite's hardcoded 7-DoF assumptions
+  (Section~\ref{sec:method}). Concurrent work also injects joint-level
+  backlash into LIBERO \citep{lee2026robostress}; we do not claim the fault
+  model itself as our main contribution.
+\item A diagnostic logging framework that records both the imposed
+  severity and the realized execution state (transmission-specific and
+  generic motion statistics) for every rollout, with per-episode
+  ground-truth success labels rather than proxy labels
+  (Section~\ref{sec:setup}).
+\item An empirical demonstration on a frozen confirmatory replicate that
+  a global imposed backlash magnitude provides only coarse risk
+  stratification and is substantially outperformed by realized-state
+  models in held-out prediction, both in an outcome-blind window that ends
+  before any episode does and over full episodes, across checkpoints and
+  unseen severities, and that generic motion statistics carry most of that
+  signal (Section~\ref{sec:results}).
+\item A causal-mediation analysis that intervenes on policy replanning
+  cadence and finds that a candidate mechanism (reversal rate) is not
+  robust to adjustment for generic motion-vigor covariates, leading us to
+  characterize it as a predictive marker rather than a validated mechanism
+  (Section~\ref{sec:mediation}).
+\item A fully reproducible release in which one script regenerates every
+  reported number from the released data, together with a documented
+  logging error that this re-run exposed before publication
+  (Appendix~\ref{app:leakage}).
+\end{enumerate}
+The central contribution is the third: an evaluation-methodology result
+about \emph{what to measure}, rather than a new fault taxonomy or a new
+robustness method.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Hardware faults and VLA policies.}
+Several concurrent works study VLA policies under joint-level hardware
+faults in LIBERO. \citet{jo2026jparc} inject joint lock, range limits, and
+increased friction through physics parameters, report joint-dependent drops
+in success for OpenVLA-OFT and $\pi_{0.5}$, and propose a residual
+calibrator that infers a latent fault regime from recent joint
+displacements. \citet{lee2026robostress} introduce RoboStress, which adds
+Stribeck friction, gravity-compensation error, deadband backlash, and
+compliance at the joint level, and adapt $\pi_0$/$\pi_{0.5}$ online from
+the gap between commanded and measured motion, including on two real arms.
+\citet{cui2026liberorig} perturb eleven hardware-setup axes (camera
+placement, hand-eye calibration, actuation gain, control frequency,
+proprioception noise, base pose, and others) at five severity levels each.
+\citet{khoshnazar2026capable} keep an OpenVLA-OFT policy frozen on LIBERO
+and add bounded residual corrections computed from each joint's
+command-response history, without fault labels. Outside LIBERO,
+\citet{sagar2026tear} model thermal, current, and voltage torque derating as
+an action-level stress and correct a frozen policy from live telemetry, and
+\citet{zhang2026jointhealth} estimate a per-joint health vector from recent
+action-response history for reinforcement-learning controllers.
+
+These works share the evaluation protocol our baseline represents: fault
+severity is an imposed parameter, swept, and success is reported against
+it. At the same time, every adaptation method among them
+\citep{jo2026jparc,lee2026robostress,khoshnazar2026capable,zhang2026jointhealth}
+infers the fault from \emph{realized} command-response behavior rather than
+consuming the severity label. Control methods have thus already moved from
+the label to the execution trace; evaluation protocols have not. To our
+knowledge, none of these works evaluates per-episode outcome prediction from
+realized execution state against the imposed severity label, which is the
+comparison we make.
+
+\paragraph{Health-conditioned policies.}
+\citet{arslan2026health} condition a VLA on an explicit per-joint health
+vector (scaled actuator gain and reachable range) and train it on degraded
+LIBERO-Spatial demonstrations. The health vector is a static descriptor
+supplied by the user; the authors list implicit health estimation as future
+work. Our results suggest that a static descriptor of this kind misses
+trajectory-dependent exposure that is visible in the execution trace.
+
+\paragraph{Runtime failure prediction for VLAs.}
+A separate line of work trains monitors that raise an alarm before a VLA
+fails, from the policy's internal features \citep{gu2025safe}, from
+failure-indicative actions localized with only trajectory-level labels
+\citep{park2026hideandseek}, or from introspective features of the policy's
+computation \citep{shangguan2026wait}. Our aim is different: we ask what a
+degradation benchmark should measure, and our predictors are deliberately
+simple logistic models over execution statistics. One methodological point
+carries over directly. \citet{li2026paraphrase} show that in LIBERO episode
+length leaks the outcome: replan count alone separates successes from
+failures perfectly on LIBERO-Spatial, and detector scores computed over the
+whole trace fall to chance on a fixed prefix that every episode reaches. We
+therefore report every comparison both over full episodes and over such a
+fixed prefix (Section~\ref{sec:setup}).
+
+\paragraph{Robustness benchmarks for VLAs.}
+LIBERO-Plus \citep{fei2025liberoplus} perturbs camera viewpoint, robot
+initial state, language, lighting, background, sensor noise, and object
+layout, and reports systematic sensitivity to several of them. These axes
+are perceptual or geometric; actuator transmission is not among them.
+
+\paragraph{LIBERO, robosuite, and GR00T.}
+We use the LIBERO benchmark \citep{liu2023libero}, built on robosuite
+\citep{zhu2020robosuite} and MuJoCo \citep{todorov2012mujoco}, and GR00T
+policies \citep{nvidia2025gr00t}. We document a specific incompatibility
+between MuJoCo XML-level dual-joint backlash and robosuite's fixed-DoF
+bookkeeping (Section~\ref{sec:method}) that, to our knowledge, has not been
+reported elsewhere and that motivated our Python-layer design.
+
+\section{Method: Co-Simulated Joint-Torque Transmission Model}
+\label{sec:method}
+
+\subsection{Design rationale}
+
+An early design intercepted the Cartesian end-effector delta commanded by
+the policy and applied a backlash and thermal-scale distortion directly to that
+action before it reached the environment (Appendix~\ref{app:legacy}). We
+abandoned this approach because it perturbs the policy's Cartesian action
+space rather than the joint-level transmission physics that a real
+actuator's gear backlash would affect -- the perturbation has no principled
+connection to a specific joint's hardware condition.
+
+A more direct alternative is to model backlash at the MuJoCo XML level,
+inserting a passive backlash joint in series with each motor joint. We
+implemented this and confirmed it is structurally incompatible with
+robosuite: robosuite's \texttt{RobotModel} collects every \texttt{<joint>}
+element in the XML into \texttt{robot\_joints}, and downstream code
+(\texttt{mounted\_panda.py}'s \texttt{set\_joint\_attribute}) asserts that
+this count matches the robot's declared DoF (7 for a Panda). Adding one
+passive joint per actuated joint produces 8 elements per joint pair and an
+immediate assertion failure; equality constraints do not avoid this because
+the passive joint itself still requires a \texttt{<joint>} declaration.
+This appears to be a general incompatibility between dual-joint backlash
+modeling and robosuite's fixed-DoF bookkeeping, not specific to our task.
+
+We therefore implement backlash transmission as a co-simulated model in the
+control loop rather than in the physics model.
+
+\subsection{Model}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, minimum height=11mm, align=center, inner sep=4pt},
+  pol/.style={box, fill=blue!8,  draw=blue!55},
+  ctl/.style={box, fill=gray!12, draw=black!45},
+  adp/.style={box, fill=orange!14,draw=orange!70},
+  sim/.style={box, fill=teal!12, draw=teal!60},
+  ar/.style={-{Stealth[length=2.5mm]}, thick, draw=black!65},
+]
+\node[pol] (pi)  {GR00T\\policy};
+\node[ctl, right=7mm of pi] (osc) {OSC\\controller};
+\node[adp, right=7mm of osc, minimum height=17mm] (adp)
+  {\textbf{transmission adapter}\\[1pt]
+   {\footnotesize virtual motor state $\theta_m,\dot\theta_m$}\\
+   {\footnotesize gap $\pm b$ $\rightarrow$ spring--damper}};
+\node[sim, right=7mm of adp] (mj) {MuJoCo\\link side};
+\draw[ar] (pi) -- node[above, font=\scriptsize] {$a_t$} (osc);
+\draw[ar] (osc) -- node[above, font=\scriptsize] {$\tau_{\mathrm{cmd}}$} (adp);
+\draw[ar] (adp) -- node[above, font=\scriptsize] {$\tau_{\mathrm{tx}}$} (mj);
+\draw[draw=black!45, thick] (mj.south) -- ([yshift=-11mm]mj.south);
+\draw[ar, draw=black!45] ([yshift=-11mm]mj.south) -| (pi.south)
+  node[pos=0.25, below, font=\scriptsize, black!60] {observation};
+\end{tikzpicture}
+\caption{Co-simulated transmission model. The adapter sits between the
+operational-space controller and the MuJoCo actuators, so the policy's
+action space and the robot model are unchanged; backlash acts only on the
+torque that reaches the joints.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Interception point.} robosuite's operational-space controller
+computes a commanded joint torque
+$\tau_{\mathrm{cmd}} = \mathrm{clip}(J^\top w, \tau_{\min}, \tau_{\max})$
+(\texttt{single\_arm.py}), which is normally written directly to
+\texttt{sim.data.ctrl}. We intercept $\tau_{\mathrm{cmd}}$ at this point.
+
+\paragraph{Virtual motor--link contact model.} We maintain a virtual
+motor-side state (position $\theta_m$, velocity $\dot\theta_m$) integrated
+in Python, separately from the link-side state $(\theta_l, \dot\theta_l)$
+read directly from MuJoCo (\texttt{sim.data.qpos}, \texttt{sim.data.qvel}).
+Let $\delta = \theta_m - \theta_l$ and let $b$ be the backlash half-width.
+A three-state contact machine (\textsc{Free}, \textsc{PositiveContact},
+\textsc{NegativeContact}) determines whether motor and link are in contact:
+inside the gap ($|\delta| < b$) no torque is transmitted; upon contact, a
+spring-damper law
+$\tau_{\mathrm{transmitted}} = k_c(\delta \mp b) + c_c(\dot\theta_m -
+\dot\theta_l)$
+transmits force, with the state machine (rather than a purely
+position-based check) preventing spurious contact loss when the system is
+stationary. The virtual motor integrates
+$\ddot\theta_m = (\tau_{\mathrm{cmd}} - \tau_{\mathrm{transmitted}} -
+c_m\dot\theta_m)/J_m$.
+$\tau_{\mathrm{transmitted}}$ is written to \texttt{sim.data.ctrl} in place
+of $\tau_{\mathrm{cmd}}$. When $b=0$ the model is bypassed entirely and
+$\tau_{\mathrm{transmitted}} = \tau_{\mathrm{cmd}}$ exactly, since a soft
+contact law cannot itself guarantee exact pass-through.
+
+\paragraph{Numerical stability.} With Panda-scale parameters (motor
+inertia $J_m{=}1.0$, contact stiffness $k_c{=}5000$) the natural frequency
+of the contact spring is high relative to LIBERO's $20\,$Hz control rate
+($\mathrm{d}t{=}0.05\,$s); integrating the contact dynamics at the control
+rate without substeps produces numerical divergence. We substep the
+adapter internally (25 substeps per control step) while leaving the
+underlying MuJoCo physics timestep unchanged.
+
+\paragraph{Attachment and episode lifecycle.} We discovered that robosuite
+constructs a new \texttt{Robot} object on every \texttt{env.reset()} call,
+so an adapter attached once at environment-creation time is silently
+detached the moment the first episode resets -- backlash then has no effect
+regardless of magnitude, with no error raised. We fix this with a
+\texttt{gym.Wrapper} (\texttt{TransmissionEnvWrapper}) that re-attaches the
+adapter to the newly constructed robot on every reset. In parallel rollout
+collection ($n_{\mathrm{envs}}{>}1$), independent wrapper instances write
+diagnostic rows to a shared CSV concurrently; we found this could interleave
+a header row into the middle of the data (a race between the
+file-existence check and the header write) and fixed it with an exclusive
+file lock (\texttt{fcntl.flock}) around the read-then-write sequence.
+Seventeen regression tests cover the adapter's physics (energy conservation,
+backlash-width scaling, multi-joint independence, timestep invariance),
+the wrapper's episode-reset semantics, and the concurrent-write fix.
+
+\subsection{Diagnostic logging}
+
+For every episode we log, in addition to the ground-truth success flag
+returned by the environment (not a proxy such as episode length): (i)
+transmission-specific realized state -- mean absolute relative displacement
+$|\delta|$, contact ratio, mean and RMS transmitted torque, and reversal
+rate (contact-state sign transitions per step); and (ii) generic
+trajectory statistics -- mean action magnitude, action total variation,
+joint-velocity RMS, and end-effector path length. All rate-type statistics
+are normalized per unit time. End-effector path length was originally a
+cumulative sum, which confounds episode duration with motion vigor; most of
+our collections were logged before this was fixed, so we apply the exact
+per-step conversion at analysis time (Section~\ref{sec:setup},
+Appendix~\ref{app:leakage}).
+We additionally log the same statistics restricted to the first 50, 100,
+and 200 control steps of each episode, to support prefix-based
+early-prediction analysis without contaminating full-episode features with
+post-failure behavior.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Policy and tasks.} We evaluate a GR00T~N1.7 policy
+(checkpoint \texttt{libero\_10}, unless noted) on three LIBERO tasks
+selected to span distinct motion profiles: SCENE3 (turning a stove knob,
+then placing a moka pot on the stove), SCENE4 (placing a bowl in a drawer,
+then closing the drawer), and LIVING\_ROOM\_SCENE2 (transporting two
+objects into a basket).
+
+\paragraph{Severity sweep.} We sweep the imposed backlash half-width $b \in
+\{0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0\}$~rad in exploratory sweeps, and
+a reduced grid $b \in \{0, 0.01, 0.1, 1.0\}$ in the confirmatory
+replicate (Section~\ref{sec:confirmatory}).
+
+\paragraph{Data collections.} We distinguish three data collections used
+at different stages of the analysis, to avoid conflating exploratory and
+confirmatory evidence:
+\begin{itemize}
+\item \textbf{Replicate 1 (model-fitting set).} Used to fit all
+  predictive models reported below.
+\item \textbf{Replicate 2 (validation set).} An independently collected
+  session used to test held-out prediction; because we iterated on
+  feature definitions and model specification after inspecting Replicate
+  2 results, we treat it as a validation set rather than a final test.
+\item \textbf{Replicate 3 (frozen confirmatory set).} Collected after
+  fully freezing the model specification, feature definitions, and
+  evaluation code, and evaluated once with the frozen pipeline. This is the
+  basis for our primary reported numbers (Section~\ref{sec:confirmatory}). We additionally verified this
+  collection's integrity (no corrupted CSV headers, no missing diagnostic
+  rows, correctly typed success labels, and per-severity sample counts
+  consistent with the requested episode count up to the expected
+  rounding from parallel vectorized rollout collection) before analysis.
+\end{itemize}
+
+\paragraph{Feature correction before release.} While re-running every
+analysis from the released files, we found that all collections except the
+SCENE4 Replicate~3 file had been logged by an outdated copy of the logging
+code that stored end-effector path length as a cumulative sum, although the
+feature definition (per-step mean) had been fixed before Replicate~3 was
+collected. In SCENE4 this also meant that the model was fit on cumulative
+values and evaluated on per-step values. Because the per-step value equals
+the cumulative value divided by $T{-}1$ exactly, we converted every affected
+file and re-ran the same frozen pipeline once; no model specification,
+feature set, or evaluation code changed. All numbers in
+Section~\ref{sec:results} come from this corrected run.
+Appendix~\ref{app:leakage} lists what changed.
+
+\paragraph{Episode length and the outcome-blind window.} In LIBERO a
+successful episode stops when the success predicate fires, while a failed
+episode runs to the 720-step limit, so any statistic of the whole episode
+can partly encode its length, and length is nearly the outcome
+\citep{li2026paraphrase}. We therefore evaluate every model twice: on
+statistics of the full episode, and on statistics of the first 200 control
+steps (10\,s). The shortest successful episode in our data lasts 203 steps,
+so every episode is still running at step 200 and that window carries no
+length information. It corresponds to a survival-conditioned risk set
+\citep{li2026paraphrase} at $t=200$ that still contains every episode. We
+treat the 200-step comparison as the stricter test of our claim.
+
+\paragraph{Models compared.} For a binary outcome $y$ (episode success),
+we fit logistic regression models using standardized features:
+$M_B$ (imposed backlash, categorical or $\log(b+\epsilon)$ as noted);
+$M_G$ (generic motion statistics only); $M_S$ (transmission-specific
+state only); $M_{BG}$, $M_{BS}$, $M_{\mathrm{all}}$ (unions of the above).
+All models are fit on Replicate~1 (or Replicate~1 plus the relevant
+combination for cross-checkpoint and leave-one-severity-out analyses,
+described where used) and evaluated out-of-sample. We report AUROC, AUPRC
+(alongside outcome prevalence, since chance AUPRC equals prevalence, not
+$0.5$), log-loss, and Brier score, and use paired bootstrap (1000
+resamples over episodes) for confidence intervals on AUROC differences
+between models.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Nominal baseline is preserved}
+With $b=0$ the transmission adapter is an exact pass-through
+(Section~\ref{sec:method}; verified by a regression test), and nominal
+success is 85--91\% across tasks and collections.
+
+\subsection{Global severity sweep: a step, then a flat plateau}
+\label{sec:sweep}
+Sweeping $b$ over eight levels (Table~\ref{tab:sweep},
+Figure~\ref{fig:sweep}), success falls sharply between $b{=}0$ and the
+smallest nonzero backlash tested and then stays at a task-specific level:
+0.62 (SCENE3), 0.65 (SCENE4), and 0.29 (LIVING\_ROOM), averaged over the
+degraded levels. Within the degraded range, success does not depend
+measurably on $b$: neither a $\chi^2$ test of success by level nor a
+logistic regression on $\log b$ detects any dependence in any of the nine
+collections we ran (all $p \ge 0.105$; Appendix~\ref{app:plateau}). The
+apparent ups and downs across levels are within sampling error. Beyond
+separating nominal from degraded, the imposed magnitude therefore carries
+no outcome information in this range, which anticipates the near-chance
+performance of $M_B$ among degraded episodes (Section~\ref{sec:confirmatory}).
+
+\begin{table}[t]
+\centering
+\caption{Success rate across the backlash sweep (Replicate~1, $n{=}54$
+episodes per cell). Success drops at the first nonzero level and does not
+change measurably with $b$ after that (Appendix~\ref{app:plateau}).}
+\label{tab:sweep}
+\begin{tabular}{lcccccccc}
+\toprule
+$b$ (rad) & 0.0 & 0.01 & 0.02 & 0.05 & 0.1 & 0.2 & 0.5 & 1.0 \\
+\midrule
+SCENE3       & 0.91 & 0.50 & 0.65 & 0.61 & 0.67 & 0.67 & 0.67 & 0.61 \\
+SCENE4       & 0.85 & 0.67 & 0.70 & 0.59 & 0.63 & 0.56 & 0.65 & 0.72 \\
+LIVING\_ROOM & 0.91 & 0.33 & 0.22 & 0.26 & 0.26 & 0.33 & 0.31 & 0.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.85\linewidth,
+    height=6cm,
+    xlabel={Imposed backlash $b$ (rad)},
+    ylabel={Success rate},
+    xmode=log,
+    log basis x=10,
+    xtick={0.01,0.02,0.05,0.1,0.2,0.5,1.0},
+    xticklabels={0.01,0.02,0.05,0.1,0.2,0.5,1.0},
+    ymin=0, ymax=1,
+    legend style={font=\small, at={(0.5,1.03)}, anchor=south, legend columns=3,
+                  /tikz/every even column/.append style={column sep=8pt}},
+    grid=major,
+    grid style={dashed,gray!30},
+    every axis plot/.append style={thick, mark size=2pt},
+    error bars/y dir=both, error bars/y explicit,
+]
+\addplot[color=blue, mark=o, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.0092,0.500) +- (0,0.133) (0.0184,0.648) +- (0,0.127) (0.046,0.611) +- (0,0.130) (0.092,0.667) +- (0,0.126) (0.184,0.667) +- (0,0.126) (0.46,0.667) +- (0,0.126) (0.92,0.611) +- (0,0.130)
+};
+\addlegendentry{SCENE3}
+\addplot[color=red, mark=square, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.01,0.667) +- (0,0.126) (0.02,0.704) +- (0,0.122) (0.05,0.593) +- (0,0.131) (0.1,0.630) +- (0,0.129) (0.2,0.556) +- (0,0.133) (0.5,0.648) +- (0,0.127) (1.0,0.722) +- (0,0.119)
+};
+\addlegendentry{SCENE4}
+\addplot[color=teal, mark=triangle, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.0108,0.333) +- (0,0.126) (0.0216,0.222) +- (0,0.111) (0.054,0.259) +- (0,0.117) (0.108,0.259) +- (0,0.117) (0.216,0.333) +- (0,0.126) (0.54,0.315) +- (0,0.124) (1.08,0.296) +- (0,0.122)
+};
+\addlegendentry{LIVING\_ROOM}
+\addplot[color=gray, dashed, mark=none, forget plot] coordinates {(0.009,0.89) (1.1,0.89)};
+\node[gray, font=\scriptsize, anchor=south west] at (axis cs:0.0095,0.895) {nominal ($b{=}0$) success 0.85--0.91, off-axis};
+\end{axis}
+\end{tikzpicture}
+\caption{Success rate against imposed backlash magnitude (Replicate~1,
+log scale, 95\% binomial intervals; points slightly offset horizontally for
+readability). The response is a step: a sharp drop from nominal, then a
+task-specific level that is flat in $b$ within sampling error.}
+\label{fig:sweep}
+\end{figure}
+
+\subsection{Confirmatory held-out prediction}
+\label{sec:confirmatory}
+
+Table~\ref{tab:final} reports the confirmatory results: models fit on
+Replicate~1, evaluated on Replicate~3 (4 severities $\times$ 44 episodes
+per task), in the outcome-blind 200-step window and over full episodes.
+
+\begin{table}[t]
+\centering
+\caption{Confirmatory (Replicate~3) held-out AUROC with bootstrap
+comparisons against $M_B$ (AUROC difference, 95\% CI, 1000 resamples), for
+statistics of the first 200 control steps (outcome-blind; no episode has
+ended) and of the full episode. $M_B$ uses no execution statistics and is
+the same in both windows. Bold: interval excludes zero. The $M_S - M_B$
+rows involve no end-effector path-length feature and are unaffected by the
+correction in Section~\ref{sec:setup}.}
+\label{tab:final}
+\begin{tabular}{lccc}
+\toprule
+ & SCENE3 & SCENE4 & LIVING\_ROOM \\
+\midrule
+\multicolumn{4}{l}{\emph{First 200 control steps (outcome-blind)}} \\
+$M_B$ (imposed backlash) & 0.668 & 0.596 & 0.768 \\
+$M_G$ (generic motion)   & 0.859 & 0.723 & 0.778 \\
+$M_S$ (transmission state) & 0.783 & 0.719 & 0.765 \\
+$M_{\mathrm{all}}$        & 0.842 & 0.722 & 0.808 \\
+$M_{\mathrm{all}} - M_B$ & \textbf{+0.173 [0.066, 0.279]} & \textbf{+0.127 [0.015, 0.242]} & +0.037 [$-$0.026, 0.099] \\
+$M_S - M_B$ & \textbf{+0.115 [0.012, 0.208]} & \textbf{+0.124 [0.057, 0.198]} & $-$0.006 [$-$0.085, 0.076] \\
+\midrule
+\multicolumn{4}{l}{\emph{Full episode}} \\
+$M_B$ (imposed backlash) & 0.668 & 0.596 & 0.768 \\
+$M_G$ (generic motion)   & 0.865 & 0.931 & 0.930 \\
+$M_S$ (transmission state) & 0.816 & 0.769 & 0.879 \\
+$M_{\mathrm{all}}$        & 0.894 & 0.930 & 0.932 \\
+$M_{\mathrm{all}} - M_B$ & \textbf{+0.225 [0.138, 0.317]} & \textbf{+0.335 [0.237, 0.428]} & \textbf{+0.163 [0.093, 0.237]} \\
+$M_S - M_B$ & \textbf{+0.148 [0.065, 0.236]} & \textbf{+0.175 [0.077, 0.262]} & \textbf{+0.109 [0.038, 0.184]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\linewidth,
+    height=6.5cm,
+    ybar,
+    bar width=5pt,
+    ymin=0.4, ymax=1.0,
+    ylabel={Held-out AUROC},
+    symbolic x coords={SCENE3,SCENE4,LIVROOM},
+    xticklabels={SCENE3,SCENE4,LIVING\_ROOM},
+    xtick=data,
+    enlarge x limits=0.2,
+    legend style={
+        at={(0.5,-0.22)},
+        anchor=north,
+        legend columns=6,
+        font=\scriptsize,
+        /tikz/every even column/.append style={column sep=6pt},
+    },
+    grid=major,
+    grid style={dashed,gray!30},
+]
+\addplot[fill=gray!50] coordinates {(SCENE3,0.668) (SCENE4,0.596) (LIVROOM,0.768)};
+\addplot[fill=orange!70] coordinates {(SCENE3,0.865) (SCENE4,0.931) (LIVROOM,0.930)};
+\addplot[fill=teal!70] coordinates {(SCENE3,0.816) (SCENE4,0.769) (LIVROOM,0.879)};
+\addplot[fill=violet!60] coordinates {(SCENE3,0.894) (SCENE4,0.930) (LIVROOM,0.932)};
+\draw[gray, dashed] (axis cs:SCENE3,0.5) -- (axis cs:LIVROOM,0.5) node[pos=0.02, below, font=\tiny, black] {chance};
+\legend{$M_B$ (backlash only), $M_G$ (generic motion), $M_S$ (transmission state), $M_{\mathrm{all}}$ (combined)}
+\end{axis}
+\end{tikzpicture}
+\caption{Confirmatory (Replicate~3) held-out AUROC by model and task, full
+episode. The imposed-backlash-only model ($M_B$) is the weakest predictor in
+every task, and generic motion statistics ($M_G$) alone come within 0.03 of
+the combined model. Part of the full-episode advantage reflects
+post-outcome behavior; Table~\ref{tab:final} and Figure~\ref{fig:prefix}
+give the outcome-blind comparison.}
+\label{fig:ladder}
+\end{figure}
+
+\paragraph{Before any episode has ended.} With only the first 200 control
+steps, realized execution state already beats the imposed severity in
+SCENE3 ($M_{\mathrm{all}} - M_B$ = +0.173) and SCENE4 (+0.127), and so does
+transmission state alone (+0.115, +0.124); in LIVING\_ROOM neither
+difference is significant. This is the strictest version of our claim: at
+step 200 the outcome has not yet been reached in any episode, yet in two of
+three tasks the execution trace already ranks episodes better than the
+severity label.
+
+\paragraph{Over full episodes.} The advantage grows to 0.16--0.34 AUROC,
+with confidence intervals excluding zero in all three tasks, including for
+transmission state alone ($M_S - M_B$ = +0.11 to +0.18), a comparison that
+does not involve the corrected feature. Part of this growth comes from
+behavior after the outcome is effectively decided (Section~\ref{sec:prefix}).
+
+\paragraph{Generic motion statistics carry most of the episode-level
+signal.} Transmission-specific state is never better than generic motion
+statistics on its own ($M_S - M_G$: $-0.047$, not significant, in SCENE3;
+significantly negative in SCENE4 and LIVING\_ROOM), and adding it to the
+generic model gives no significant improvement in any task
+($M_{\mathrm{all}} - M_G$ between $-0.001$ and $+0.029$;
+Table~\ref{tab:incremental}). The imposed severity adds nothing to the
+generic model either ($M_{BG} - M_G \approx 0$ everywhere). In this feature
+set, a model built only from quantities available in any robot's command
+and state logs (action magnitude and smoothness, joint and end-effector
+speed) captures essentially all of the episode-level discrimination; the
+instrumented transmission state is informative, but redundant with it. In
+the outcome-blind window the two families are statistically
+indistinguishable in every task ($M_S - M_G$ between $-0.076$ and $-0.002$,
+all intervals containing zero).
+
+\begin{table}[t]
+\centering
+\caption{Incremental-value comparisons on the confirmatory replicate (full
+episode, AUROC difference and 95\% bootstrap CI, 1000 resamples). Bold:
+interval excludes zero. $^\dagger$Lower bound $+0.0003$.}
+\label{tab:incremental}
+\begin{tabular}{lccc}
+\toprule
+Comparison & SCENE3 & SCENE4 & LIVING\_ROOM \\
+\midrule
+$M_S - M_G$              & $-0.047$ [$-$0.138, 0.040] & \textbf{$-0.161$ [$-$0.256, $-$0.077]} & \textbf{$-0.052$ [$-$0.101, $-$0.008]} \\
+$M_{\mathrm{all}} - M_G$  & $+0.029$ [$-$0.005, 0.073] & $-0.001$ [$-$0.025, 0.023] & $+0.002$ [$-$0.016, 0.018] \\
+$M_{BG} - M_G$            & $+0.002$ [$-$0.004, 0.010] & $-0.002$ [$-$0.014, 0.010] & $-0.002$ [$-$0.005, 0.001] \\
+$M_{BS} - M_S$            & \textbf{$+0.051$ [0.009, 0.097]} & $+0.040$ [$-$0.040, 0.121] & $+0.033$ [$-$0.001, 0.063] \\
+$M_{\mathrm{all}} - M_S$  & \textbf{$+0.076$ [0.000$^\dagger$, 0.158]} & \textbf{$+0.160$ [0.070, 0.254]} & \textbf{$+0.054$ [0.019, 0.096]} \\
+$M_{\mathrm{all}} - M_{BS}$ & $+0.026$ [$-$0.043, 0.101] & \textbf{$+0.120$ [0.051, 0.200]} & $+0.021$ [$-$0.013, 0.055] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Nominal/degraded separability confounds the raw $M_B$
+numbers.} Re-evaluating the frozen Replicate~3 predictions on the degraded
+subset only ($b>0$, no refitting) drops $M_B$ to chance in every task
+(SCENE3: 0.578, SCENE4: 0.489, LIVING\_ROOM: 0.540), while realized-state
+models stay at 0.78--0.93 ($M_G$: 0.890, 0.926, 0.894; $M_S$: 0.834, 0.775,
+0.802). What $M_B$ achieves on the full sample is separating nominal from
+degraded episodes, consistent with the flat plateau in
+Section~\ref{sec:sweep}.
+
+\subsection{Cross-checkpoint transfer}
+Fitting on the \texttt{libero\_10} checkpoint's SCENE3 rollouts
+(Replicate~1) and evaluating on an independently fine-tuned
+\texttt{libero\_spatial} checkpoint's rollouts, and the reverse, preserves
+both findings (Table~\ref{tab:crosscheckpoint}): realized state beats the
+imposed severity by a wide margin ($M_{\mathrm{all}} - M_B$ = +0.32 and
++0.34, both significant), and generic motion statistics beat transmission
+state in both directions. Both checkpoints share the GR00T~N1.7
+architecture; we have not tested architecturally distinct policies.
+
+\begin{table}[h]
+\centering
+\caption{Cross-checkpoint transfer on SCENE3: fit on one checkpoint's
+rollouts, evaluate on the other's (bootstrap 95\% CI).}
+\label{tab:crosscheckpoint}
+\begin{tabular}{lccccc}
+\toprule
+Train $\to$ Test & $M_B$ & $M_G$ & $M_S$ & $M_{\mathrm{all}}$ & $M_S - M_G$ \\
+\midrule
+\texttt{libero\_10} $\to$ \texttt{libero\_spatial} & 0.585 & 0.902 & 0.830 & 0.906 & \textbf{$-0.073$ [$-$0.116, $-$0.031]} \\
+\texttt{libero\_spatial} $\to$ \texttt{libero\_10} & 0.600 & 0.929 & 0.814 & 0.936 & \textbf{$-0.115$ [$-$0.154, $-$0.073]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Leave-one-severity-out}
+Holding out one backlash level at a time from fitting (Replicate~1, eight
+levels) tests whether realized-state models generalize to magnitudes never
+seen during fitting. Within a held-out level every episode has the same
+imposed severity, so a severity-only model cannot rank them (its AUROC is
+0.5 by construction); we evaluate it instead by pooled out-of-fold log-loss.
+On unseen severities it is worse than predicting the base rate in every
+task (log-loss 0.685, 0.645, 0.724 vs.\ 0.641, 0.633, 0.657 for a constant
+predictor), while realized-state models keep discriminating within each
+unseen level (Table~\ref{tab:leaveoneout}).
+
+\begin{table}[h]
+\centering
+\caption{Leave-one-severity-out: within-severity AUROC (mean $\pm$ std
+across the 8 held-out levels, model fit on the remaining 7 each time).}
+\label{tab:leaveoneout}
+\begin{tabular}{lccc}
+\toprule
+Model & SCENE3 & SCENE4 & LIVING\_ROOM \\
+\midrule
+$M_G$ (generic motion)      & $0.906 \pm 0.114$ & $0.961 \pm 0.043$ & $0.905 \pm 0.062$ \\
+$M_S$ (transmission state)  & $0.770 \pm 0.109$ & $0.815 \pm 0.123$ & $0.800 \pm 0.122$ \\
+$M_{\mathrm{all}}$          & $0.891 \pm 0.153$ & $0.932 \pm 0.101$ & $0.924 \pm 0.046$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How early is the signal?}
+\label{sec:prefix}
+Figure~\ref{fig:prefix} traces the advantage of realized state over the
+imposed severity as the window grows from 50 steps to the full episode. With
+only the first 50 steps, no model beats the severity baseline in any task. By
+100 steps SCENE3 shows a clear advantage, by 200 steps SCENE4 does too, and
+LIVING\_ROOM shows one only over the full episode, where post-outcome
+behavior contributes.
+
+In the earliest windows, transmission state ranks episodes better than
+generic statistics in SCENE3 at 50 steps ($M_S - M_G$ = +0.243) and SCENE4
+at 50 and 100 steps (+0.102, +0.150), but mainly because generic statistics
+are uninformative that early (AUROC 0.45--0.54); neither family beats the
+severity baseline there, and by step 200 the two are indistinguishable in
+all tasks. We do not claim reliable early warning: realized state becomes
+useful partway into an episode, sooner in some tasks than others.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.85\linewidth,
+    height=5.8cm,
+    ylabel={AUROC($M_{\mathrm{all}}$) $-$ AUROC($M_B$)},
+    xlabel={Features computed from},
+    xtick={1,2,3,4},
+    xticklabels={first 50 steps, first 100, first 200, full episode},
+    xmin=0.5, xmax=4.5,
+    ymin=-0.15, ymax=0.45,
+    legend pos=north west,
+    legend style={font=\small},
+    grid=major,
+    grid style={dashed,gray!30},
+]
+\addplot[only marks, mark=o, color=blue, thick, error bars/.cd, y dir=both, y explicit] coordinates {
+  (0.88,-0.005) += (0,0.054) -= (0,0.060)
+  (1.88,0.180) += (0,0.092) -= (0,0.086)
+  (2.88,0.173) += (0,0.106) -= (0,0.107)
+  (3.88,0.225) += (0,0.092) -= (0,0.087)
+};
+\addlegendentry{SCENE3}
+\addplot[only marks, mark=square, color=red, thick, error bars/.cd, y dir=both, y explicit] coordinates {
+  (1,-0.039) += (0,0.081) -= (0,0.074)
+  (2,0.022) += (0,0.095) -= (0,0.093)
+  (3,0.127) += (0,0.115) -= (0,0.112)
+  (4,0.335) += (0,0.093) -= (0,0.098)
+};
+\addlegendentry{SCENE4}
+\addplot[only marks, mark=triangle, color=teal, thick, error bars/.cd, y dir=both, y explicit] coordinates {
+  (1.12,-0.005) += (0,0.063) -= (0,0.066)
+  (2.12,0.001) += (0,0.068) -= (0,0.064)
+  (3.12,0.037) += (0,0.062) -= (0,0.063)
+  (4.12,0.163) += (0,0.074) -= (0,0.070)
+};
+\addlegendentry{LIVING\_ROOM}
+\draw[gray, dashed] (axis cs:0.5,0) -- (axis cs:4.5,0);
+\draw[gray!70, densely dotted, thick] (axis cs:3.5,-0.15) -- (axis cs:3.5,0.45);
+\node[gray, font=\scriptsize, anchor=north east, align=right] at (axis cs:3.45,0.44) {outcome-blind\\(no episode has ended)};
+\end{axis}
+\end{tikzpicture}
+\caption{Advantage of realized execution state over the imposed severity
+when features are computed from only the first 50, 100, or 200 control
+steps, or from the full episode (confirmatory replicate, 95\% bootstrap
+CI). Windows left of the dotted line end before any episode does.}
+\label{fig:prefix}
+\end{figure}
+
+\section{Causal Status of the Reversal-Rate Marker}
+\label{sec:mediation}
+
+Reversal rate (the rate of motor--link contact-direction sign changes) is
+the single realized-state feature most robust to bootstrap resampling in
+our earlier validation-set analysis, motivating a targeted probe of
+whether it is a causal driver of failure or merely correlated with one. We
+intervene on policy replanning cadence (the action-chunk execution
+horizon, $n_{\mathrm{action\_steps}} \in \{1,2,4,8,12,16\}$) at fixed
+backlash ($b{=}0.01$), log realized reversal rate alongside outcome, and
+test mediation: replanning cadence significantly affects realized
+reversal rate ($p<0.001$ in both tasks tested); conditioning success on
+reversal rate alone shows a significant association in SCENE3; but adding
+generic motion-vigor covariates (mean action magnitude, action total
+variation, joint-velocity RMS) removes reversal rate's significance in
+both tasks ($p{=}0.108$ and $p{=}0.106$). Because these motion-vigor
+covariates are themselves plausibly downstream of the replanning-cadence
+intervention, this adjustment cannot rule out reversal rate as a genuine
+partial mediator -- it may simply share variance with a mediating
+motion-vigor pathway. We therefore characterize reversal rate as a
+task-dependent predictive marker whose apparent effect is not
+independently established as causal under this regression-based design,
+and defer a cleaner causal test to a hardware intervention
+(Section~\ref{sec:hardware}) that can hold total angular travel and RMS
+current fixed while varying only the reversal schedule.
+
+\section{Hardware Validation}
+\label{sec:hardware}
+
+This section describes work in progress; no hardware results are reported
+in this version. We are building a single-joint rig
+(Appendix~\ref{app:hardware-bom}) around a DYNAMIXEL XL330-M288-T servo.
+A 3D-printed driver with two dogs is screwed to the servo horn and engages
+a printed rotor whose underside carries four notch pairs of different
+widths, giving target free play of $0.4^\circ$ (tight reference),
+$1.15^\circ$, $2.86^\circ$, and $5.73^\circ$ (0.02, 0.05, and 0.10~rad)
+from a single part. The rotor carries a load disk with pockets for eight
+steel nuts, so the load inertia is known and can be roughly halved by
+removing them. A magnetic encoder (MT6835, 21-bit) reads the rotor angle
+independently of the servo's own encoder, so relative displacement across
+the coupling is measured directly; a microcontroller passes encoder
+readings to the host in the same control loop that commands and reads the
+servo. Because printed tolerances are a few tenths of a degree at these
+radii, the free play of each level is measured on the rig, and the
+measured value is what will be reported. The rig software, including a
+simulated rig used to test the logging and analysis before any part is
+printed, is in the repository. The experiments below were pushed to the
+repository before data collection, to preserve their confirmatory status.
+
+\subsection{H1: Realized backlash and repeatability}
+For each of three servos and two independent assembly sessions, measure
+the free play of every level from slow triangle motions, as the difference
+between the servo-minus-load plateaus in the two directions, and report
+reassembly repeatability, servo-to-servo spread, and encoder linearity.
+Pre-specified validity criteria (monotone free play across levels, level
+separation above four repeatability standard deviations, encoder residual
+below $0.5^\circ$) must hold before H3 data are treated as confirmatory.
+
+\subsection{H3: Reversal count at matched motion vigor}
+At a fixed level, command profiles with 3, 15, or 47 direction reversals
+but identical total travel ($480^\circ$), duration, speed (15 or
+$45^\circ$/s), corner rounding, and starting contact flank, in randomized
+order. The primary outcome is the load-side travel deficit; the primary
+test is the effect of reversal count, adjusting for speed and servo. If
+the rotor stays still while the driver crosses the gap, each reversal
+should cost one gap of load travel, so the estimated slope is also
+compared with that kinematic prediction. A positive slope at matched
+vigor would establish reversal exposure as a transmission-level mechanism
+for this coupling, which the simulation could not separate from motion
+vigor (Section~\ref{sec:mediation}). It would not by itself show that
+reversals cause policy failure.
+
+\subsection{H2 (exploratory): Model identification}
+Chirp responses at each level will be used to fit contact stiffness,
+damping, and friction of the transmission model in
+Section~\ref{sec:method}; held-out validation profiles will be fixed in a
+separate protocol before that data is collected.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Global scalar severity.} Our imposed degradation is a single
+backlash magnitude applied uniformly across all seven joints. We claim
+that a \emph{global scalar} imposed parameter is insufficient; we have not
+tested whether a richer static descriptor (e.g., a per-joint backlash
+vector) would close the gap to realized-state models. This is the most
+direct threat to the generality of our central claim.
+
+\paragraph{Post-outcome information.} Because failed episodes run to the
+step limit, full-episode statistics contain behavior after the outcome is
+effectively decided, and part of the full-episode advantage of realized
+state, especially of generic motion statistics, reflects this. The
+outcome-blind 200-step analysis (Section~\ref{sec:prefix}) shows a smaller
+but significant advantage in two of three tasks and none in the third. A
+survival-conditioned evaluation at later time points
+\citep{li2026paraphrase} would show how the advantage develops after step
+200, but needs prefix statistics at more time points than we logged.
+
+\paragraph{Task and policy coverage.} All results are on LIBERO with a
+single policy architecture (GR00T~N1.7); cross-checkpoint transfer covers
+two independently fine-tuned checkpoints of that architecture, not an
+architecturally distinct policy (e.g., OpenVLA, $\pi_0$). With three tasks,
+the finding that generic statistics make transmission state redundant
+should be read as holding for these tasks and this policy; tasks dominated
+by slow, contact-rich motion may behave differently.
+
+\paragraph{Simulator coverage.} All experiments are in LIBERO/robosuite.
+We investigated extending the transmission model to Robocasa365 and
+confirmed the environment integrates cleanly (all 396 tasks register
+correctly, and the wrapper attaches without modification), but no
+publicly released GR00T checkpoint provides a Robocasa-compatible
+fine-tuned action head, so we did not collect Robocasa results.
+
+\paragraph{Causal claims.} As discussed in Section~\ref{sec:mediation},
+we do not establish reversal rate as an independent causal mechanism; this
+awaits the hardware intervention in Section~\ref{sec:hardware}.
+
+\section{Conclusion}
+For a closed-loop VLA policy under simulated gear backlash, the imposed
+backlash magnitude mostly tells us whether the robot is degraded at all:
+success drops at the first nonzero level and is flat after that, and among
+degraded episodes the magnitude is no better than chance at predicting
+which episodes fail. What the policy and transmission actually did predicts
+outcomes far better, on a frozen confirmatory replicate, across
+checkpoints, on unseen severities, and, in two of three tasks, from the
+first ten seconds of an episode. Most of that information is in generic
+motion statistics that any robot already logs. Benchmark protocols that
+report success against an imposed severity alone are discarding
+information that the execution trace already contains.
+
+\section*{Reproducibility}
+The transmission model, diagnostic logging framework
+(\texttt{TransmissionEnvWrapper}), regression test suite (17 tests
+covering adapter physics, episode-reset semantics, and concurrent-write
+correctness), all analysis scripts used for the confirmatory results in
+Section~\ref{sec:confirmatory}, the per-episode diagnostic data, and the
+hardware CAD are released at
+\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}.
+\texttt{analysis/reproduce\_all.sh} regenerates every number in
+Section~\ref{sec:results} from the released CSVs, applying the feature
+correction first; with \texttt{AS\_LOGGED=1} it reproduces the
+pre-correction numbers in Appendix~\ref{app:leakage}. The core analysis
+scripts are unmodified from the versions used for the frozen pipeline. Policies are the public GR00T~N1.7 LIBERO
+checkpoints \texttt{libero\_10} (primary) and \texttt{libero\_spatial}
+(cross-checkpoint transfer), served with the \texttt{LIBERO\_PANDA}
+embodiment tag. Per-episode simulator seeds were not recorded separately;
+each replicate is an independent collection session.
+
+\begin{thebibliography}{99}
+\small
+\bibitem[Arslan and Erkent(2026)]{arslan2026health}
+H.~Arslan and {\"O}.~Erkent.
+\newblock Health-conditioned vision-language-action models for
+malfunction-aware robot control.
+\newblock \emph{arXiv preprint arXiv:2605.16056}, 2026.
+
+\bibitem[Cui et~al.(2026)]{cui2026liberorig}
+A.~Y. Cui, H.~Wang, X.~Wang, B.~Li, L.~Zhang, Z.~Tang, S.~Buch, D.~Xu, and
+M.~Tancik.
+\newblock {LIBERO-RIG}: A hardware-setup robustness benchmark for
+vision-language-action models.
+\newblock \emph{arXiv preprint arXiv:2610.18843}, 2026.
+
+\bibitem[Fei et~al.(2025)]{fei2025liberoplus}
+S.~Fei, S.~Wang, J.~Shi, Z.~Dai, J.~Cai, P.~Qian, L.~Ji, X.~He, S.~Zhang,
+Z.~Fei, J.~Fu, J.~Gong, and X.~Qiu.
+\newblock {LIBERO-Plus}: In-depth robustness analysis of
+vision-language-action models.
+\newblock \emph{arXiv preprint arXiv:2510.13626}, 2025.
+
+\bibitem[Gu et~al.(2025)]{gu2025safe}
+Q.~Gu, Y.~Ju, S.~Sun, I.~Gilitschenski, H.~Nishimura, M.~Itkina, and
+F.~Shkurti.
+\newblock {SAFE}: Multitask failure detection for vision-language-action
+models.
+\newblock \emph{arXiv preprint arXiv:2506.09937}, 2025.
+
+\bibitem[Jo et~al.(2026)]{jo2026jparc}
+M.~Jo, T.~Kwon, J.~Chun, Y.~Jeong, and T.~Kim.
+\newblock Uncovering vulnerability of vision-language-action models under
+joint-level physical faults.
+\newblock \emph{arXiv preprint arXiv:2606.10501}, 2026.
+
+\bibitem[Khoshnazar et~al.(2026)]{khoshnazar2026capable}
+M.~Khoshnazar, M.~D. Tezerjani, D.~Qu, Z.~Gao, Y.~Zhan, J.~Sch{\"a}fer,
+A.~Melnik, Q.~Yang, and M.~Beetz.
+\newblock {CAPABLE}: Capability-aware policy adaptation via behavioral
+latent encoding.
+\newblock \emph{arXiv preprint arXiv:2610.11971}, 2026.
+
+\bibitem[Lee et~al.(2026)]{lee2026robostress}
+S.~Lee, Y.~Baek, et~al.
+\newblock Taming {VLAs} under robot execution errors: Self-compensation and
+stress testing.
+\newblock \emph{arXiv preprint arXiv:2609.37334}, 2026.
+
+\bibitem[Li et~al.(2026)]{li2026paraphrase}
+H.~Li, S.~Tan, T.~Ashizawa, B.~Yen, and K.~Nakadai.
+\newblock Paraphrase consensus is not self-consistency: Instruction reliance
+and robustness in {VLA} policies.
+\newblock \emph{arXiv preprint arXiv:2610.19438}, 2026.
+
+\bibitem[Liu et~al.(2023)]{liu2023libero}
+B.~Liu, Y.~Zhu, C.~Gao, Y.~Feng, Q.~Liu, Y.~Zhu, and P.~Stone.
+\newblock {LIBERO}: Benchmarking knowledge transfer for lifelong robot
+learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+(Datasets and Benchmarks Track)}, 2023.
+
+\bibitem[{NVIDIA}(2025)]{nvidia2025gr00t}
+{NVIDIA}.
+\newblock {GR00T N1}: An open foundation model for generalist humanoid
+robots.
+\newblock \emph{arXiv preprint arXiv:2503.14734}, 2025.
+
+\bibitem[Park et~al.(2026)]{park2026hideandseek}
+S.~Park, W.~Li, C.~Oh, S.~Yeh, Z.~Kira, M.~Hagenow, and S.~Li.
+\newblock Hide-and-seek in trajectories: Discovering failure signals for
+{VLA} runtime monitoring.
+\newblock \emph{arXiv preprint arXiv:2605.30834}, 2026.
+
+\bibitem[Sagar and Senanayake(2026)]{sagar2026tear}
+S.~Sagar and R.~Senanayake.
+\newblock Test-time adaptation of manipulation policies under actuator
+degradation.
+\newblock \emph{arXiv preprint arXiv:2609.36182}, 2026.
+
+\bibitem[Shangguan et~al.(2026)]{shangguan2026wait}
+Z.~Shangguan, A.~Song, and T.~Fitzgerald.
+\newblock Introspective features for failure prediction in
+vision-language-action models.
+\newblock \emph{arXiv preprint arXiv:2612.06308}, 2026.
+
+\bibitem[Todorov et~al.(2012)]{todorov2012mujoco}
+E.~Todorov, T.~Erez, and Y.~Tassa.
+\newblock {MuJoCo}: A physics engine for model-based control.
+\newblock In \emph{IEEE/RSJ International Conference on Intelligent Robots
+and Systems (IROS)}, 2012.
+
+\bibitem[Zhang et~al.(2026)]{zhang2026jointhealth}
+H.~Zhang, Y.~Wang, and Z.~Zuo.
+\newblock Joint-health-aware reinforcement learning for robust robot
+control under actuator degradation.
+\newblock \emph{arXiv preprint arXiv:2610.41348}, 2026.
+
+\bibitem[Zhu et~al.(2020)]{zhu2020robosuite}
+Y.~Zhu, J.~Wong, A.~Mandlekar, R.~Mart{\'i}n-Mart{\'i}n, et~al.
+\newblock robosuite: A modular simulation framework and benchmark for robot
+learning.
+\newblock \emph{arXiv preprint arXiv:2009.12293}, 2020.
+\end{thebibliography}
+
+\appendix
+
+\section{Legacy Action-Space Model}
+\label{app:legacy}
+The first implementation (\texttt{DegradationInjectionWrapper}) wrapped
+the environment and distorted the policy's Cartesian end-effector delta
+directly: a wear model grew a hysteresis band with the cumulative number of
+episodes, and a thermal model scaled the action with simulated session
+temperature. We abandoned it because it applies hysteresis to arbitrary
+Cartesian axes rather than to any joint's transmission, so its severity
+parameter has no physical counterpart on a real arm. It remains in the
+code release for reference and was not used for any result in this
+paper.
+
+\section{Feature Correction}
+\label{app:leakage}
+
+\paragraph{What happened.} All generic motion features are means or RMS
+values except end-effector path length, which the logging code originally
+stored as a cumulative sum. Failed episodes run to the step limit, so a
+cumulative feature partly encodes episode duration, which is close to the
+outcome. The code was changed to a per-step mean (keeping the cumulative
+value in a separate column) before Replicate~3 was collected, and an
+in-sample check at the time suggested the qualitative conclusions held.
+However, the copy of the code that actually logged the data was updated
+later than we believed: only the SCENE4 Replicate~3 file, re-collected
+after an unrelated file-locking fix, contains the per-step value. Every
+other file, including the Replicate~1 training sets and the SCENE3 and
+LIVING\_ROOM Replicate~3 test sets, holds the cumulative value. In SCENE4
+the model was therefore fit on cumulative values (median 1.5\,m) and
+evaluated on per-step values (median 0.005\,m).
+
+\paragraph{How it was found.} Before release we re-ran every analysis from
+the files to be published. The SCENE4 Replicate~3 file is the only one with
+a separate cumulative column; there the per-step feature has median
+0.005\,m, while every other file has a median near 1.5\,m and a
+correlation of about $+0.8$ with episode length.
+
+\paragraph{Correction.} Per-step path length equals cumulative path length
+divided by $T{-}1$, where $T$ is the number of logged steps; on the file
+that has both columns this identity holds to $10^{-16}$, including for the
+50/100/200-step prefixes. We applied it to every affected file
+(\texttt{analysis/fix\_ee\_path\_length.py}) and re-ran the unchanged
+pipeline once.
+
+\paragraph{What changed.} Table~\ref{tab:correction} compares the as-logged
+and corrected confirmatory results. $M_B$, $M_S$, $M_{BS}$, every
+comparison among them, and the mediation analysis (whose covariates do not
+include path length) are unchanged. The primary comparison
+($M_{\mathrm{all}} - M_B$) is larger in every task. The SCENE4 result that
+transmission state outperformed generic statistics, which a pre-release
+draft of this paper reported as evidence that the informative signal
+family is task-dependent, was produced by the scale mismatch and reverses
+once it is removed.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Confirmatory results before (as logged) and after the
+path-length correction, full episode.}
+\label{tab:correction}
+\begin{tabular}{lccc}
+\toprule
+ & SCENE3 & SCENE4 & LIVING\_ROOM \\
+\midrule
+$M_G$ AUROC & 0.863 $\to$ 0.865 & 0.639 $\to$ 0.931 & 0.934 $\to$ 0.930 \\
+$M_{\mathrm{all}}$ AUROC & 0.859 $\to$ 0.894 & 0.882 $\to$ 0.930 & 0.930 $\to$ 0.932 \\
+$M_{\mathrm{all}} - M_B$ & +0.189 $\to$ +0.225 & +0.287 $\to$ +0.335 & +0.161 $\to$ +0.163 \\
+$M_S - M_G$ & $-0.046$ $\to$ $-0.047$ & +0.128 $\to$ \textbf{$-0.161$} & $-0.056$ $\to$ $-0.052$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Other corrections made during the same check.} (i) In the
+pre-release draft, the cross-checkpoint and leave-one-severity-out tables
+had been computed from an earlier, superseded collection rather than from
+Replicate~1; both are recomputed here from Replicate~1, with the same
+qualitative conclusions. (ii) The draft's sweep table came from an earlier
+sweep whose per-episode data were not retained; it is replaced by
+Replicate~1, which is released. (iii) The nominal success range is
+corrected to 85--91\%. (iv) Forty-eight nominal episodes that a later run
+had appended to the SCENE4 replanning-cadence file were split off; the
+mediation result reported in Section~\ref{sec:mediation} uses the 204
+intervention episodes only. The released data include the superseded and
+appended files so that each correction can be checked.
+
+\section{Severity Dependence Within the Degraded Range}
+\label{app:plateau}
+
+For each collection, Table~\ref{tab:plateau} tests whether success among
+degraded episodes ($b>0$) depends on $b$, using a $\chi^2$ test of success
+by level and a logistic regression of success on $\log b$. No collection
+shows a detectable dependence. With only three tasks we do not attempt any
+across-task regression of plateau level on realized-state features.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Success among degraded episodes and its dependence on $b$.}
+\label{tab:plateau}
+\begin{tabular}{lccccc}
+\toprule
+Collection & levels & $n$ & mean success & $\chi^2$ $p$ & slope on $\log b$ ($p$) \\
+\midrule
+SCENE3, Replicate 1 & 7 & 378 & 0.624 & 0.543 & $+0.083$ (0.230) \\
+SCENE3, Replicate 2 & 7 & 378 & 0.651 & 0.105 & $+0.050$ (0.471) \\
+SCENE3, Replicate 3 & 3 & 132 & 0.652 & 0.195 & $+0.154$ (0.119) \\
+SCENE3, \texttt{libero\_spatial} & 7 & 378 & 0.590 & 0.849 & $+0.004$ (0.949) \\
+SCENE4, Replicate 1 & 7 & 378 & 0.646 & 0.553 & $+0.003$ (0.962) \\
+SCENE4, Replicate 2 & 7 & 378 & 0.659 & 0.708 & $-0.057$ (0.421) \\
+SCENE4, Replicate 3 & 3 & 132 & 0.667 & 0.231 & $+0.134$ (0.177) \\
+LIVING\_ROOM, Replicate 1 & 7 & 378 & 0.288 & 0.826 & $+0.034$ (0.648) \\
+LIVING\_ROOM, Replicate 3 & 3 & 132 & 0.258 & 0.597 & $+0.026$ (0.807) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hardware Bill of Materials}
+\label{app:hardware-bom}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Item & Qty & Role \\
+\midrule
+DYNAMIXEL XL330-M288-T (288:1) & 3 & actuators under test, one at a time \\
+DYNAMIXEL horn HNX330-N102 & 3 & servo output coupling \\
+ROBOTIS U2D2 & 1 & USB--TTL bus interface \\
+5\,V, $\geq$3\,A DC supply & 1 & servo power (rated 3.7--6.0\,V) \\
+MT6835 magnetic encoder (21-bit, SPI) + magnet & 1 & load-side angle \\
+Raspberry Pi Pico (RP2040) & 1 & encoder readout (SPI to USB) \\
+Printed rig parts (base, rotor with load disk, \ldots) & 1 set & four backlash levels \\
+M8 steel hex nuts & 8 & removable load inertia \\
+M2 and M3 screws, M3 nuts & 24 & fasteners \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Hardware bill of materials. STL files, the parametric
+CAD script, and an itemized list with sources are in the repository
+(\texttt{hardware/}).}
+\end{center}
+
+\end{document}

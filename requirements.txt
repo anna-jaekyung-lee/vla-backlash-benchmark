@@ -1,0 +1,16 @@
+# Analysis + tests (sim/tests run without a simulator)
+numpy
+pandas
+scipy
+scikit-learn
+statsmodels
+matplotlib
+pytest
+# Hardware CAD (hardware/cad/make_rig.py)
+manifold3d
+trimesh
+# Hardware scripts (hardware/scripts/)
+dynamixel-sdk
+pyserial
+# optional: mpremote (copy firmware to the Pico from the command line)
+# Running rollouts additionally needs Isaac-GR00T + LIBERO: see docs/reproduce.md

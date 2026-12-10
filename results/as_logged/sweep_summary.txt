@@ -1,0 +1,54 @@
+
+== SCENE3_R1  (libero_diag_scene3_v4_fixed.csv)
+  success by b: 0:0.907(n=54)  0.01:0.500(n=54)  0.02:0.648(n=54)  0.05:0.611(n=54)  0.1:0.667(n=54)  0.2:0.667(n=54)  0.5:0.667(n=54)  1:0.611(n=54)
+  nominal success: 0.907
+  degraded (b>0): plateau mean 0.624 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.543; logistic slope on log(b) +0.083 (p=0.230)
+
+== SCENE3_R2  (libero_diag_scene3_replicate2.csv)
+  success by b: 0:0.889(n=54)  0.01:0.611(n=54)  0.02:0.593(n=54)  0.05:0.593(n=54)  0.1:0.815(n=54)  0.2:0.630(n=54)  0.5:0.722(n=54)  1:0.593(n=54)
+  nominal success: 0.889
+  degraded (b>0): plateau mean 0.651 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.105; logistic slope on log(b) +0.050 (p=0.471)
+
+== SCENE3_spatial  (libero_diag_scene3_spatial_crosspolicy.csv)
+  success by b: 0:0.907(n=54)  0.01:0.537(n=54)  0.02:0.667(n=54)  0.05:0.556(n=54)  0.1:0.611(n=54)  0.2:0.593(n=54)  0.5:0.556(n=54)  1:0.611(n=54)
+  nominal success: 0.907
+  degraded (b>0): plateau mean 0.590 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.849; logistic slope on log(b) +0.004 (p=0.949)
+
+== SCENE4_R1  (libero_diag_scene4_v4_fixed.csv)
+  success by b: 0:0.852(n=54)  0.01:0.667(n=54)  0.02:0.704(n=54)  0.05:0.593(n=54)  0.1:0.630(n=54)  0.2:0.556(n=54)  0.5:0.648(n=54)  1:0.722(n=54)
+  nominal success: 0.852
+  degraded (b>0): plateau mean 0.646 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.553; logistic slope on log(b) +0.003 (p=0.962)
+
+== SCENE4_R2  (libero_diag_scene4_replicate2.csv)
+  success by b: 0:0.870(n=54)  0.01:0.667(n=54)  0.02:0.685(n=54)  0.05:0.667(n=54)  0.1:0.667(n=54)  0.2:0.722(n=54)  0.5:0.556(n=54)  1:0.648(n=54)
+  nominal success: 0.870
+  degraded (b>0): plateau mean 0.659 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.708; logistic slope on log(b) -0.057 (p=0.421)
+
+== LIVING_ROOM_R1  (libero_diag_scene_livingroom2_v3.csv)
+  success by b: 0:0.907(n=54)  0.01:0.333(n=54)  0.02:0.222(n=54)  0.05:0.259(n=54)  0.1:0.259(n=54)  0.2:0.333(n=54)  0.5:0.315(n=54)  1:0.296(n=54)
+  nominal success: 0.907
+  degraded (b>0): plateau mean 0.288 over 7 levels, n=378
+  dependence on b within degraded: chi2 p=0.826; logistic slope on log(b) +0.034 (p=0.648)
+
+== SCENE3_R3  (libero_diag_scene3_replicate3_FINAL.csv)
+  success by b: 0:0.909(n=44)  0.01:0.545(n=44)  0.1:0.705(n=44)  1:0.705(n=44)
+  nominal success: 0.909
+  degraded (b>0): plateau mean 0.652 over 3 levels, n=132
+  dependence on b within degraded: chi2 p=0.195; logistic slope on log(b) +0.154 (p=0.119)
+
+== SCENE4_R3  (libero_diag_scene4_replicate3_FINAL_v2.csv)
+  success by b: 0:0.886(n=44)  0.01:0.568(n=44)  0.1:0.727(n=44)  1:0.705(n=44)
+  nominal success: 0.886
+  degraded (b>0): plateau mean 0.667 over 3 levels, n=132
+  dependence on b within degraded: chi2 p=0.231; logistic slope on log(b) +0.134 (p=0.177)
+
+== LIVING_ROOM_R3  (libero_diag_livingroom2_replicate3_FINAL.csv)
+  success by b: 0:0.909(n=44)  0.01:0.273(n=44)  0.1:0.205(n=44)  1:0.295(n=44)
+  nominal success: 0.909
+  degraded (b>0): plateau mean 0.258 over 3 levels, n=132
+  dependence on b within degraded: chi2 p=0.597; logistic slope on log(b) +0.026 (p=0.807)
