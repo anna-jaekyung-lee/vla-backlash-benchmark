@@ -23,3 +23,6 @@ degradation_episode_log.csv
 data/corrected/
 # rig dry runs (simulated)
 hardware/data/sim_dryrun/
+
+# written by analysis/reproduce_all.sh
+results/

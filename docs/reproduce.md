@@ -40,10 +40,21 @@ Paste [`sim/gr00t_integration/rollout_policy_patch.py`](../sim/gr00t_integration
 into `gr00t/eval/rollout_policy.py`, inside `get_libero_env_fn()`, right after
 the LIBERO env is created. It does nothing unless `LIBERO_JOINT_TRANSMISSION=1`.
 
-Sanity check before a long sweep: with `LIBERO_BACKLASH_RAD=0` success should
-match the unpatched baseline (0.85–0.91 on our tasks), and at `0.1` it should
-drop clearly. If success stays at baseline for every severity, the adapter is
-not attached (this exact bug cost us one full sweep; see the development log).
+`LIBERO_BACKLASH_RAD` is the total free-play width b (contact at |δ| > b/2).
+b = 0 bypasses the model entirely; b = 1e-4 runs the model with near-zero
+backlash and is the reference condition that backlash effects are measured
+against.
+
+Sanity checks before a long sweep, on a few episodes:
+
+1. In the diagnostics CSV, `adapter_time_per_step` must equal 0.05 (the LIBERO
+   control timestep) and `adapter_calls_per_step` must be 25. Anything else
+   means the adapter is integrating the wrong amount of time (the v0.1.1 bug,
+   see [`erratum-2026-12.md`](erratum-2026-12.md)).
+2. With `LIBERO_BACKLASH_RAD=0`, success should match the unpatched baseline
+   (0.85–0.91 on our tasks).
+3. If b > 0 rows look identical to b = 0, the adapter is not attached (this
+   cost one full sweep; see the development log).
 
 ## 4. Collect data
 
@@ -76,12 +87,13 @@ With `n_envs=5`, requesting 40 episodes gives about 44 per severity: each
 vectorized env runs whole episodes, so the count rounds up. The integrity
 audit script accounts for this.
 
-Per-step torque traces (used as sealed replay profiles for the hardware H2
-experiment) are saved when `LIBERO_TRAJECTORY_SAVE_DIR` is set.
+Per-step torque traces (replay profiles for the hardware H2 experiment) are
+saved when `LIBERO_TRAJECTORY_SAVE_DIR` is set. Traces saved with v0.1.1 code
+are not usable (erratum).
 
 ## 5. Keep fit, validation and test separate
 
-The paper's numbers depend on this discipline more than on any single script:
+The results depend on this discipline more than on any single script:
 
 1. **Replicate 1**: fit every model here.
 2. **Replicate 2**: check held-out performance. Anything you change after
@@ -93,8 +105,9 @@ The paper's numbers depend on this discipline more than on any single script:
 Before analysis, check that the copy of `degradation_injection.py` your
 rollouts import is the one in this repo: a new CSV should contain an
 `ee_path_length_cumulative` column, and `ee_path_length` should be around
-0.005 (metres per step), not around 1.5. An outdated copy on the cluster is
-how most of the paper's data ended up with the cumulative value.
+0.005 (metres per step), not around 1.5, and it should contain
+`adapter_time_per_step`. An outdated copy on the cluster is how most of the
+v0.1.1 data ended up with the cumulative path-length value.
 
 ## 6. Analyze
 

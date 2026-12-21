@@ -54,9 +54,10 @@ If a criterion fails, the rig is fixed (logged as a deviation) and H1 is repeate
 
 ## H3: does reversal count degrade transmission at matched motion vigor?
 
-**Question.** In the simulation, reversal rate predicted failure but lost significance once
-generic motion vigor was controlled (paper Sec. 6). On the rig, reversal count can be varied with
-total travel, duration and speed held exactly equal.
+**Question.** Does the number of direction reversals degrade transmission when total travel,
+duration and speed are held exactly equal? The v0.1.1 simulation analysis that first raised this
+was withdrawn (timestep bug, `docs/erratum-2026-12.md`; amended 2026-12-22, before any rig data);
+the question stands on its own on the rig, and the design below is unchanged.
 
 **Design.** Each of the 3 servos, level L2, 8 nuts (`run_plan.py h3`). Reversal schedules with
 K = 4, 16, 48 equal segments (3, 15, 47 reversals), oscillating between ±L/2 (L = 480° / K). Total

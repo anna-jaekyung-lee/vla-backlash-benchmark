@@ -134,10 +134,24 @@ non-monotonic, task-specific plateau. Tested properly (chi-square across
 levels and a logistic slope on log b, in each of nine collections), success
 shows no detectable dependence on b once b > 0. The response is a step. This
 is also why the severity-only model is at chance among degraded episodes.
+*Withdrawn (item 22):* the step was produced by the timestep bug.
 
 **16. Robocasa was a dead end for now.**
 The wrapper attaches to all 396 Robocasa tasks without changes, but no public
 GR00T checkpoint ships a Robocasa action head, so there was no policy to test.
+
+**22. The motor model ran 25× faster than real time. All b > 0 results void (Dec 2026).**
+The adapter integrated the 0.05 s control period on every call, but robosuite
+calls `robot.control()` on every 0.002 s physics step, 25 times per
+`env.step()`. The fix for item 3 had assumed one call per control step. The
+unit tests called the adapter directly with dt = 0.002 s and so never saw
+robosuite's call path. Found in a code review that traced that path and
+noticed that joint-velocity RMS in the public logs jumps at b > 0 and then
+stays flat across a 100× range of b, which is the item-15 "step". *Fix:*
+integrate one physics step per call; log the integrated time per `env.step()`
+in every row; tests that drive the adapter through robosuite's loop and
+through real robosuite. v0.1.1's b > 0 results were withdrawn
+([`erratum-2026-12.md`](erratum-2026-12.md)).
 
 ## Hardware
 

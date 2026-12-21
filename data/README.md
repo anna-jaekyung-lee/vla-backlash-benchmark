@@ -1,23 +1,29 @@
 # Data
 
+> **v0.1.1 timestep bug (see [`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)).**
+> Every row with `backlash_rad > 0` in these files was produced by a transmission model
+> that integrated its motor 25× faster than real time, so it does not represent the
+> backlash it is labelled with. Rows with `backlash_rad = 0` took the exact pass-through
+> path and are valid. The files are kept unchanged as the record behind the erratum.
+
 One row per episode, written by `TransmissionEnvWrapper` at the end of each
 episode. All files are plain numeric CSVs.
 
-Files are kept exactly as logged. `analysis/reproduce_all.sh` regenerates
-every number in the paper from `raw/`.
+Files are kept exactly as logged. `analysis/reproduce_all.sh` regenerates the
+(withdrawn) v0.1.1 numbers from `raw/`.
 
 **Known logging error, corrected at analysis time.** In every file except
 `libero_diag_scene4_replicate3_FINAL_v2.csv`, the column `ee_path_length`
 holds the *cumulative* end-effector path (≈1.5 m per episode) instead of the
-per-step mean the paper defines (≈0.005 m), because those runs used an
+per-step mean the feature is defined as (≈0.005 m), because those runs used an
 outdated copy of the wrapper. `analysis/fix_ee_path_length.py` converts it
 exactly (`cumulative / (n_steps − 1)`) into `data/corrected/`, which is what
-the paper's numbers use. Run on these files as logged, the pipeline reproduces
+the v0.1.1 numbers used. Run on these files as logged, the pipeline reproduces
 the pre-correction draft numbers exactly (`results/as_logged/`).
 
-## `raw/`: everything the paper uses
+## `raw/`: everything the v0.1.1 analysis used
 
-| File | Role in the paper | Episodes |
+| File | Role in v0.1.1 | Episodes |
 |---|---|---|
 | `libero_diag_scene3_v4_fixed.csv` | Replicate 1 (fit), SCENE3 | 432 |
 | `libero_diag_scene4_v4_fixed.csv` | Replicate 1 (fit), SCENE4 | 432 |
@@ -44,10 +50,10 @@ the fixed wrapper; it is also how the logging error was found.
 
 | File | Why it was replaced |
 |---|---|
-| `libero_diag_scene3_v3_generic.csv`, `libero_diag_scene4_v3_generic.csv` | collected before the `ee_path_length` duration-leak fix (paper App. B); re-collected as `v4_fixed` |
+| `libero_diag_scene3_v3_generic.csv`, `libero_diag_scene4_v3_generic.csv` | collected before the `ee_path_length` duration-leak fix ; re-collected as `v4_fixed` |
 | `libero_diag_scene4_replicate3_FINAL.csv` | corrupted by a CSV header race between parallel envs: a second header line sits mid-file, which turns `true_success` into strings. `analysis/replicate3_integrity_audit.py` flags it. Re-collected as `_v2` after the file-lock fix. |
 
-## `exploratory/`: early runs, not used for any number in the paper
+## `exploratory/`: early runs, not used for any v0.1.1 number
 
 | File | What it is |
 |---|---|
@@ -62,7 +68,7 @@ the fixed wrapper; it is also how the logging error was found.
 
 | Column | Meaning |
 |---|---|
-| `backlash_rad` | imposed backlash half-width *b* (rad), same for all 7 joints |
+| `backlash_rad` | imposed backlash *b* (rad) = total free-play width (contact at \|δ\| > b/2), same for all 7 joints |
 | `true_success` | success flag reported by the environment (not a proxy) |
 | `terminated_naturally` | episode ended before the step limit |
 | `n_action_steps` | only in the intervention files |
@@ -79,6 +85,16 @@ the fixed wrapper; it is also how the logging error was found.
 | `ee_path_length_cumulative` | total end-effector path (transparency only; not used in models) |
 | `prefix{50,100,200}_*` | the same statistics over only the first 50/100/200 steps |
 
+Added in v0.1.2 (not in these v0.1.1 files):
+
+| Column | Meaning |
+|---|---|
+| `reset_seed` | seed passed to `reset()` for the episode (blank if none) |
+| `reversal_count_phys`, `reversal_rate_phys` | contact-side switches counted on every physics step (v0.1.1 counted only end-of-policy-step states) |
+| `contact_ratio_phys` | fraction of joint × physics-steps in contact |
+| `adapter_time_per_step` | time the motor model integrated per `env.step()`; must equal the control timestep (0.05 s) |
+| `adapter_calls_per_step` | adapter calls per `env.step()` (25 in LIBERO) |
+
 Transmission-specific features (M_S): `mean_abs_relative_displacement`,
 `reversal_rate`, `contact_ratio`, `mean_abs_transmitted_torque`.
 Generic motion features (M_G): `mean_action_magnitude`,
@@ -86,6 +102,7 @@ Generic motion features (M_G): `mean_action_magnitude`,
 
 ## Per-step traces and videos
 
-Per-step torque traces (`.npz`, 24 episodes each for SCENE3 and SCENE4) and
-rollout videos are too large for git. They are attached to the GitHub
-Release as zip files.
+Per-step torque traces (`.npz`) and rollout videos are too large for git and
+go in GitHub Release assets. Traces and videos recorded with v0.1.1 code show
+the timestep bug and are not used; new ones come with collections from the
+corrected model.

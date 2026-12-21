@@ -8,20 +8,23 @@ bash analysis/reproduce_all.sh             # from the repo root, ~15 min
 ```
 
 This applies the `ee_path_length` correction (`data/raw/` → `data/corrected/`),
-runs every analysis behind the paper, and writes the raw script outputs plus a
-collected [`SUMMARY.md`](../results/corrected/SUMMARY.md) to `results/corrected/`.
-Every number in the paper's Section 5 comes from that summary.
+runs every analysis, and writes the raw script outputs plus a collected
+`SUMMARY.md` to `results/corrected/` (not tracked in git).
+
+On the v0.1.1 logs in `data/raw/` this reproduces the v0.1.1 numbers, which are
+withdrawn: their b > 0 rows were produced by the timestep bug described in
+[`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md). The pipeline itself is
+unaffected and runs unchanged on new collections.
 
 `AS_LOGGED=1 bash analysis/reproduce_all.sh` runs the same pipeline on the
-CSVs exactly as logged, which reproduces the pre-correction numbers (paper
-App. B, `results/as_logged/`).
+CSVs exactly as logged (`results/as_logged/`).
 
 Bootstrap CIs use a fixed seed, so reruns give identical numbers.
 
 ## The correction
 
 Most CSVs store `ee_path_length` as a cumulative sum, logged by an outdated
-copy of the wrapper; the paper defines it as a per-step mean.
+copy of the wrapper; the feature is defined as a per-step mean.
 `fix_ee_path_length.py` applies the exact conversion
 `per_step = cumulative / (n_steps − 1)` (also for the 50/100/200-step
 prefixes) and leaves files that already have per-step values unchanged. See
@@ -50,7 +53,7 @@ script were added at release.
 
 Used during the exploratory phase and on the validation replicate. Several
 were superseded after review exposed a flaw; the development log says which
-and why. None produces a number in the paper.
+and why. None produced a v0.1.1 number.
 
 | Script | What it was for |
 |---|---|

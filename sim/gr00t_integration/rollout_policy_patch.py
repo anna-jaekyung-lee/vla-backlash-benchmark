@@ -8,7 +8,9 @@
 #
 # Environment variables
 #   LIBERO_JOINT_TRANSMISSION      "1" to enable the transmission model
-#   LIBERO_BACKLASH_RAD            imposed backlash half-width b in rad (e.g. 0.01)
+#   LIBERO_BACKLASH_RAD            imposed backlash b in rad = total free-play width (contact at |delta| > b/2)
+#                                  use a tiny b (e.g. 1e-4) for the 'model on, ~zero backlash' control;
+#                                  b = 0 bypasses the model entirely
 #   LIBERO_DIAGNOSTIC_LOG          per-episode diagnostics CSV (appended, flock-safe)
 #   LIBERO_EXTRA_LOG_N_ACTION_STEPS  copied into every CSV row (causal-mediation runs)
 #   LIBERO_TRAJECTORY_SAVE_DIR     optional: save per-step torque traces as .npz

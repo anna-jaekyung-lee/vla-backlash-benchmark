@@ -598,6 +598,7 @@ class TransmissionAdapterConfig:
     수정함 -- 실제 배포 전엔 반드시 관절별(특히 wrist는 base보다 작음) 관성/
     토크한계에 맞게 캘리브레이션 필요."""
     motor_inertia: float = 1.0        # kg*m^2 오더 -- Panda 큰 관절 근사치. 실측/캘리브레이션 전 임시값.
+                                      # 길이 n_joints 배열도 받음(관절별 값, 브로드캐스팅).
     motor_damping: float = 5.0        # 관성 스케일에 맞춰 비례 조정
     contact_stiffness: float = 5000.0  # Nm/rad 오더 -- 실제 토크(수십 Nm) 대비 너무 무르면 접촉이 안 걸림
     contact_damping: float = 50.0      # 접촉 시 진동 억제용
@@ -617,10 +618,9 @@ class JointTorqueTransmissionAdapter:
     """
     Co-simulated motor-link transmission model.
 
-    사용법 (매 physics step 또는 매 control step마다, robosuite Robot의
-    control() 호출 직후 -- sim.data.ctrl 대입 직전에 끼움. 정확도를 위해서는
-    physics substep마다 부르는 게 이상적이나, control step 단위로만 불러도
-    최소한 "실제 link 상태 반영"이라는 핵심 개선은 유효함):
+    사용법 (매 physics step마다, robosuite Robot의 control() 호출 직후 --
+    sim.data.ctrl 대입 직전에 끼움. robosuite 1.4는 control()을 물리 스텝마다
+    부르므로 dt는 물리 스텝(0.002 s)이어야 한다):
 
         adapter = JointTorqueTransmissionAdapter(n_joints=7)
         adapter.reset(link_pos=current_qpos)   # 실제 초기 관절각으로 초기화
@@ -630,7 +630,7 @@ class JointTorqueTransmissionAdapter:
             link_pos=sim.data.qpos[arm_qpos_ids],
             link_vel=sim.data.qvel[arm_qvel_ids],
             backlash_rad=backlash,
-            dt=control_dt,
+            dt=physics_dt,   # MuJoCo 물리 스텝(0.002 s). 정책 주기(0.05 s)가 아님 -- v0.1.1 버그
         )
         # sim.data.ctrl[actuator_ids] = tau_transmitted  (commanded torque 대신 이걸 사용)
 
@@ -661,8 +661,9 @@ class JointTorqueTransmissionAdapter:
             걸리는 명령. 이건 그대로 MuJoCo에 안 들어가고, transmission을 거친 뒤의
             tau_transmitted가 대신 들어간다.
         link_pos, link_vel: 실제 MuJoCo sim.data.qpos/qvel에서 읽은 진짜 관절 상태.
-        backlash_rad: 현재 마모 상태의 backlash 폭 (WearModel에서 옴).
-        dt: 이 스텝의 시간 간격 (control_dt 또는 physics_dt).
+        backlash_rad: 현재 마모 상태의 backlash 전체 폭(total free play, WearModel에서 옴).
+            접촉은 |delta| > backlash_rad/2에서 시작한다.
+        dt: 이 호출이 적분할 시간. 물리 스텝마다 부르면 물리 스텝(0.002 s).
         n_substeps: dt를 이만큼 잘게 나눠서 적분(수치안정성, 리뷰 지적의 timestep
             문제 반영). 기본 1이면 그냥 한 번에.
 
@@ -742,7 +743,7 @@ class JointTorqueTransmissionAdapter:
 
 
 def attach_transmission_adapter(robot, adapter: "JointTorqueTransmissionAdapter",
-                                  backlash_rad_fn, control_dt: float = None, n_substeps: int = 25):
+                                  backlash_rad_fn, physics_dt: float = None, n_substeps: int = 25):
     """
     robosuite Robot 객체(robot)에 JointTorqueTransmissionAdapter를 연결한다.
 
@@ -760,22 +761,37 @@ def attach_transmission_adapter(robot, adapter: "JointTorqueTransmissionAdapter"
     backlash_rad_fn: 인자 없이 호출하면 현재 backlash_rad(스칼라 또는 배열)를
         반환하는 콜러블. 보통 `wear_model.get_backlash_rad`를 넘기면 됨 --
         매 스텝 최신 마모 상태를 반영하기 위해 콜러블로 받음(고정값 아님).
-    control_dt: None이면 robot.control_freq에서 자동 계산(1/control_freq).
-    n_substeps: 접촉 spring-damper의 수치안정성을 위한 substep 수. 기본 25.
-        (2026-08-10: control_dt=0.05초를 substep 없이 그대로 적분하면
-        contact_stiffness가 큰 경우 overflow 발산하는 걸 실측으로 확인함 --
-        절대 n_substeps=1로 쓰지 말 것.)
+        backlash_rad는 전체 유격 폭(total free play)이다. 접촉은 |delta| > backlash_rad/2
+        에서 시작한다(JointTorqueTransmissionAdapter.step의 half = 0.5*b).
+    physics_dt: 어댑터가 한 번 호출될 때 적분하는 시간. None이면 MuJoCo 물리
+        스텝(robot.sim.model.opt.timestep, LIBERO/robosuite 기본 0.002 s).
+    n_substeps: 물리 스텝 하나를 다시 쪼개는 수. 기본 25. 유격≈0에서 25/50/100이
+        1 mm 안으로 수렴함(2026-12-22 확인).
+
+    2026-12-22 정정 (v0.1.1 버그): 예전에는 dt 기본값이 1/control_freq(0.05 s)였다.
+    그런데 robosuite 1.4는 env.step() 한 번에 robot.control()을 물리 스텝마다,
+    즉 control_timestep/model_timestep = 25번 부른다(MujocoEnv.step의 for 루프).
+    그래서 0.05 s마다 모터 모델이 1.25 s를 적분했다(25배). 이 함수는 호출될 때마다
+    물리 스텝 하나만큼만 적분해야 한다. 아래에서 env.step() 하나 동안 적분한 시간의
+    합(phys_t_integrated)을 진단값으로 남기므로, 로그만으로도 0.05 s인지 확인할 수 있다.
 
     반환: detach 함수 -- 호출하면 robot.control을 원본으로 복구.
     """
-    if control_dt is None:
-        control_dt = 1.0 / robot.control_freq
+    if physics_dt is None:
+        physics_dt = float(robot.sim.model.opt.timestep)
 
     adapter.reset(link_pos=robot._joint_positions)
     _orig_control = robot.control
+    n_j = adapter.n_joints
+    # 정책 스텝(env.step) 하나 동안의 물리 스텝 단위 누적값. robosuite는 env.step()의
+    # 첫 물리 스텝에서만 policy_step=True로 부른다.
+    acc = {"t": 0.0, "n": 0, "contact": 0, "reversals": 0}
+    last_nonfree = np.full(n_j, ContactState.FREE, dtype=np.int8)  # 에피소드 전체에서 유지
 
     def _patched_control(action, policy_step=False):
         _orig_control(action, policy_step=policy_step)
+        if policy_step:
+            acc.update(t=0.0, n=0, contact=0, reversals=0)
         commanded = robot.torques.copy()
         link_pos = robot._joint_positions
         link_vel = robot._joint_velocities
@@ -783,9 +799,23 @@ def attach_transmission_adapter(robot, adapter: "JointTorqueTransmissionAdapter"
         tau_transmitted, diagnostics = adapter.step(
             commanded_motor_torque=commanded,
             link_pos=link_pos, link_vel=link_vel,
-            backlash_rad=backlash_rad, dt=control_dt, n_substeps=n_substeps,
+            backlash_rad=backlash_rad, dt=physics_dt, n_substeps=n_substeps,
         )
         robot.sim.data.ctrl[robot._ref_joint_actuator_indexes] = tau_transmitted
+        # 물리 스텝 단위 반전/접촉 집계 (v0.1.1은 정책 스텝 마지막 상태만 봐서
+        # 정책 스텝 사이의 반전을 놓쳤음)
+        state = diagnostics["contact_state"]
+        nonfree = state != ContactState.FREE
+        flipped = nonfree & (last_nonfree != ContactState.FREE) & (state != last_nonfree)
+        acc["reversals"] += int(np.sum(flipped))
+        last_nonfree[nonfree] = state[nonfree]
+        acc["contact"] += int(np.sum(nonfree))
+        acc["t"] += physics_dt
+        acc["n"] += 1
+        diagnostics["phys_t_integrated"] = acc["t"]
+        diagnostics["phys_n_calls"] = acc["n"]
+        diagnostics["phys_reversals"] = acc["reversals"]
+        diagnostics["phys_contact_frac"] = acc["contact"] / (acc["n"] * n_j)
         # generic trajectory feature(action 크기/TV, joint velocity RMS, EE 경로) 계산용
         # 원재료도 같이 남김 -- transmission-specific feature(contact_ratio 등)가 진짜
         # 유효한 정보인지, 아니면 그냥 흔한 trajectory summary로도 되는지 비교하기 위함
@@ -860,6 +890,7 @@ class TransmissionEnvWrapper(_GYM_BASE):
         self._prev_contact_state = None  # reversal 카운트용
         self._episode_true_success = None  # env info의 진짜 success flag(2026-08-10 리뷰 반영)
         self._episode_terminated_naturally = False
+        self._episode_seed = None
         self.trajectory_save_dir = trajectory_save_dir
         self.trajectory_save_prefix = trajectory_save_prefix
         self._episode_counter = 0
@@ -919,6 +950,17 @@ class TransmissionEnvWrapper(_GYM_BASE):
             n_steps = len(buf)
             reversal_rate = reversal_count / max(n_steps, 1)
 
+            # v0.1.2: 물리 스텝 단위 집계(정책 스텝 사이의 반전까지 셈)와 적분 시간 점검.
+            # adapter_time_per_step은 robosuite control_timestep(0.05 s)과 같아야 한다.
+            phys = {}
+            if "phys_t_integrated" in buf[0]:
+                phys_rev = int(sum(d["phys_reversals"] for d in buf))
+                phys["reversal_count_phys"] = phys_rev
+                phys["reversal_rate_phys"] = phys_rev / max(n_steps, 1)
+                phys["contact_ratio_phys"] = float(np.mean([d["phys_contact_frac"] for d in buf]))
+                phys["adapter_time_per_step"] = float(np.mean([d["phys_t_integrated"] for d in buf]))
+                phys["adapter_calls_per_step"] = float(np.mean([d["phys_n_calls"] for d in buf]))
+
             # generic trajectory feature (2026-08-11 리뷰 지적: transmission-specific
             # feature가 그냥 흔한 trajectory summary보다 정말 더 유효한 정보를 주는지
             # 비교하려면 이 baseline이 필요함)
@@ -960,12 +1002,14 @@ class TransmissionEnvWrapper(_GYM_BASE):
                 "mean_abs_relative_displacement": mean_abs_reldisp,
                 "reversal_count": reversal_count,
                 "reversal_rate": reversal_rate,
+                **phys,
                 **generic,
             }
 
         full = _summarize(self._episode_diag_buffer)
         row = {
             "backlash_rad": self.backlash_rad_fn(),
+            "reset_seed": self._episode_seed,  # v0.1.2: 에피소드별 시드(reset(seed=...)로 받은 값)
             # 리뷰 지적(outcome leakage) 반영: n_steps<720 proxy가 아니라 env가
             # 실제로 보고한 success. None이면(정보 자체가 안 들어온 태스크) 결측으로 남김.
             "true_success": self._episode_true_success,
@@ -1000,7 +1044,7 @@ class TransmissionEnvWrapper(_GYM_BASE):
             # 행에서 에러가 나거나 조용히 깨질 위험이 있음 -- 항상 예측 가능한 전체
             # 컬럼 목록을 고정해서 사용하고, extrasaction/restval로 방어.
             full_fieldnames = (
-                ["backlash_rad", "true_success", "terminated_naturally"]
+                ["backlash_rad", "reset_seed", "true_success", "terminated_naturally"]
                 + list(self.extra_log_fields.keys())
                 + list(full.keys())
                 + [f"prefix{K}_{k}" for K in (50, 100, 200) for k in full.keys()]
@@ -1054,6 +1098,7 @@ class TransmissionEnvWrapper(_GYM_BASE):
 
     def reset(self, **kwargs):
         self._flush_episode_diagnostics()  # 직전 에피소드 통계 남기고 나서 리셋
+        self._episode_seed = kwargs.get("seed")  # 없으면 None(CSV에는 빈칸)
         result = self.env.reset(**kwargs)
         self._attach_to_current_robot()  # reset마다 새 robot에 재연결
         self._episode_true_success = None  # 이번 에피소드의 "진짜" success flag (env info에서)

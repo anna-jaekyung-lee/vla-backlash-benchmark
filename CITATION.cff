@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, data, or hardware design, please cite it as below."
-title: "Static Actuator-Health Parameters Are Insufficient to Characterize Closed-Loop VLA Robustness: A Co-Simulated Transmission Benchmark for LIBERO"
+title: "vla-backlash-benchmark: A Co-Simulated Gear-Backlash Model for LIBERO and a Single-Joint Validation Rig"
 type: software
 authors:
   - family-names: Lee
@@ -12,12 +12,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25036796
     description: "Concept DOI: all versions, resolves to the latest"
-  - type: doi
-    value: 10.5281/zenodo.25036797
-    description: "Version 0.1.1"
 license: MIT
-version: "0.1.1"
-date-released: "2026-12-10"
+version: "0.1.2"
+date-released: "2026-12-22"
 keywords:
   - vision-language-action
   - robot learning

@@ -1,7 +1,6 @@
 # Simulation
 
-`degradation_injection.py` contains two generations of the model. Every result
-in the paper uses the **current** one:
+`degradation_injection.py` contains two generations of the model. The **current** one:
 
 | Class / function | Role |
 |---|---|
@@ -10,13 +9,17 @@ in the paper uses the **current** one:
 | `TransmissionEnvWrapper` | re-attaches the adapter on every `reset()`, logs per-episode diagnostics (CSV, file-locked) and optional per-step traces (`.npz`) |
 
 The legacy `DegradationInjectionWrapper` (action-space perturbation) is kept
-for reference only; see paper App. A.
+for reference only.
 
-Comments are in Korean; the file is released unmodified from the version that
-produced the paper's data.
+Comments are in Korean. v0.1.2 changed `attach_transmission_adapter` to integrate
+one physics step per call (it used the 0.05 s control period, 25× too much; see
+[`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)) and added per-physics-step
+reversal/contact counts, the `adapter_time_per_step` self-check and `reset_seed` to the logs.
 
 ```bash
-pytest tests        # 17 tests: adapter physics, reset semantics, concurrent CSV writes
+pytest tests        # adapter physics, reset semantics, concurrent CSV writes,
+                    # physics-rate coupling; the robosuite integration test runs if robosuite 1.4 is installed
+python scripts/check_transmission_timing.py   # needs robosuite 1.4: calls and integrated time per env.step()
 ```
 
 - `gr00t_integration/rollout_policy_patch.py`: the block that goes into

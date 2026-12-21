@@ -6,7 +6,7 @@ assets, up to 2 GB per file.
 
 Suggested clips:
 
-- the same task at nominal and at 0.1 rad backlash, side by side
+- the same task at the b = 1e-4 reference and at a larger backlash, side by side (corrected model only)
 - one failure where the arm visibly oscillates near the goal
 - the hardware rig once it runs: a slow reversal showing the dead zone
 
