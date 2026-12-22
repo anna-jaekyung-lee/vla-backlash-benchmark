@@ -7,6 +7,10 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+`v02/` is separate. It holds the SHA-256 hashes of the v0.2 R1 and R2 files,
+committed before R3 was collected ([`../docs/v02-validation-and-freeze.md`](../docs/v02-validation-and-freeze.md)).
+The v0.2 data files themselves are published with the v0.2 release.
+
 One row per episode, written by `TransmissionEnvWrapper` at the end of each
 episode. All files are plain numeric CSVs.
 
