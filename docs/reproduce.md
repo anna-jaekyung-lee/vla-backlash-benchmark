@@ -40,6 +40,14 @@ Paste [`sim/gr00t_integration/rollout_policy_patch.py`](../sim/gr00t_integration
 into `gr00t/eval/rollout_policy.py`, inside `get_libero_env_fn()`, right after
 the LIBERO env is created. It does nothing unless `LIBERO_JOINT_TRANSMISSION=1`.
 
+**This must be the only change to `rollout_policy.py`.** Check with
+`git diff gr00t/eval/rollout_policy.py` in the Isaac-GR00T checkout: the diff
+should contain the transmission block and nothing else. In v0.1.1, a leftover
+line in `create_eval_env()` wrapped every environment in an older action-space
+wear model, which invalidated all of that version's data (see
+[`erratum-2026-12.md`](erratum-2026-12.md)). The same applies to any other
+wrapper or patch in the evaluation path.
+
 `LIBERO_BACKLASH_RAD` is the total free-play width b (contact at |δ| > b/2).
 b = 0 bypasses the model entirely; b = 1e-4 runs the model with near-zero
 backlash and is the reference condition that backlash effects are measured
@@ -51,8 +59,8 @@ Sanity checks before a long sweep, on a few episodes:
    control timestep) and `adapter_calls_per_step` must be 25. Anything else
    means the adapter is integrating the wrong amount of time (the v0.1.1 bug,
    see [`erratum-2026-12.md`](erratum-2026-12.md)).
-2. With `LIBERO_BACKLASH_RAD=0`, success should match the unpatched baseline
-   (0.85–0.91 on our tasks).
+2. With `LIBERO_BACKLASH_RAD=0`, success should match a run of the same
+   checkpoint with the unpatched `rollout_policy.py`.
 3. If b > 0 rows look identical to b = 0, the adapter is not attached (this
    cost one full sweep; see the development log).
 

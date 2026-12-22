@@ -113,7 +113,7 @@ exactly only from the superseded `v3_generic` file, the leave-one-severity-out
 table matched no released file, and the sweep table came from an earlier
 sweep whose per-episode data were not kept. All three were recomputed from
 Replicate 1. The nominal success range in the draft (92–100%) was also
-wrong; the data say 85–91%.
+wrong; the data said 85–91%. *(Both withdrawn, item 23.)*
 Lessons: log the version of the logging code into every row; check a fixed
 feature's values, not just a downstream metric; and keep one script that
 regenerates every reported number, then actually run it before publishing.
@@ -152,6 +152,21 @@ integrate one physics step per call; log the integrated time per `env.step()`
 in every row; tests that drive the adapter through robosuite's loop and
 through real robosuite. v0.1.1's b > 0 results were withdrawn
 ([`erratum-2026-12.md`](erratum-2026-12.md)).
+
+**23. A leftover wrapper degraded every episode, b = 0 included (Dec 2026).**
+The cluster's GR00T `rollout_policy.py` still had a line from the July–August
+action-space wear experiments in `create_eval_env()`, which builds every
+evaluation environment. It wrapped every environment in `DegradationInjectionWrapper`
+with `k_wear = 0.3`, so each episode gained action-space backlash that grew
+with use: a median of 1.6° by the end of the episode, and 13.5° at the 90th
+percentile. The wrapper's own log ran until 14 August, past the last v0.1.1
+data file (13 August). Found while setting up the corrected collection, by
+diffing the cluster's `rollout_policy.py` against upstream. All v0.1.1
+simulation results, including the b = 0 baseline, were withdrawn. *Fix:*
+removed the line; the collection script now refuses to start if
+`create_eval_env()` contains the wrapper, and records the hash of both
+`degradation_injection.py` and `rollout_policy.py`. Lesson: verify the code
+that actually ran, not the code in the repository.
 
 ## Hardware
 

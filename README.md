@@ -8,20 +8,26 @@ measuring backlash on real servos.
 
 **Status:** v0.1.2 · simulation model corrected (see below) · hardware rig build in progress
 
-> **Correction (v0.1.2, 2026-12-22).** The v0.1.1 simulation results for
-> backlash b > 0 are withdrawn. The transmission adapter advanced its motor
-> model by the 0.05 s control period on every 0.002 s physics step (robosuite
-> 1.4 calls `robot.control()` 25 times per `env.step()`), so every b > 0 run
-> simulated a motor moving 25× too fast. The published logs show this as a step
-> change between b = 0 and b > 0 that does not depend on b (SCENE3
-> joint-velocity RMS: 0.22 at b = 0, 0.36–0.38 for every b from 0.01 to 1.0).
-> Fixed in v0.1.2, with tests that catch it. Details and evidence:
-> [`docs/erratum-2026-12.md`](docs/erratum-2026-12.md).
+> **Correction (v0.1.2, 2026-12-22).** All v0.1.1 simulation results are
+> withdrawn, including those at b = 0. Two errors affected the data:
 >
-> Unaffected: the b = 0 results, the frozen analysis pipeline, the
-> outcome-blind first-200-step design, and the hardware rig. In the code, b is
-> the total free-play width; the v0.1.1 preprint wrongly called it the
-> half-width.
+> 1. The transmission adapter advanced its motor model by the 0.05 s control
+>    period on every 0.002 s physics step (robosuite 1.4 calls `robot.control()`
+>    25 times per `env.step()`), so every b > 0 run simulated a motor moving 25×
+>    too fast. The published logs show this as a step change between b = 0 and
+>    b > 0 that does not depend on b (SCENE3 joint-velocity RMS: 0.22 at b = 0,
+>    0.36–0.38 for every b from 0.01 to 1.0). Fixed in v0.1.2, with tests that
+>    catch it.
+> 2. The GR00T evaluation script used for collection still wrapped every
+>    environment in an older action-space wear model left over from earlier
+>    experiments. Every v0.1.1 episode, b = 0 included, had extra backlash that
+>    grew during the episode (median 1.6°, 90th percentile 13.5° by the end).
+>    Removed from the evaluation script.
+>
+> Details and evidence: [`docs/erratum-2026-12.md`](docs/erratum-2026-12.md).
+> Unaffected: the frozen analysis pipeline, the outcome-blind first-200-step
+> design, and the hardware rig. In the code, b is the total free-play width; the
+> v0.1.1 preprint wrongly called it the half-width.
 
 ---
 

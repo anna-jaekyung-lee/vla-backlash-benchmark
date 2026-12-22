@@ -1,14 +1,20 @@
-# Erratum: transmission-model timestep (v0.1.1 → v0.1.2)
+# Erratum: v0.1.1 simulation results (v0.1.1 → v0.1.2)
 
 22 December 2026
 
-**All v0.1.1 simulation results with backlash b > 0 are withdrawn.** The
-transmission model integrated its virtual motor 25 times faster than real time,
-so no b > 0 run represents the backlash it was labelled with. The bug is fixed
-in v0.1.2 and covered by new tests. Runs with b = 0 bypass the model and are
-not affected.
+**All v0.1.1 simulation results are withdrawn, including those at b = 0.** Two
+independent errors affected the data:
 
-## The error
+1. **Timestep.** The transmission model integrated its virtual motor 25 times
+   faster than real time, so no b > 0 run represents the backlash it was
+   labelled with. This is fixed in v0.1.2 and covered by new tests.
+2. **A leftover wrapper.** Outside this repository, the GR00T evaluation script
+   on the cluster still wrapped every environment in an older action-space wear
+   model from earlier experiments. Every v0.1.1 episode, including those at
+   b = 0, therefore had extra action-space backlash that grew during the
+   episode. The wrapper has been removed from the evaluation script.
+
+## Error 1: timestep
 
 `attach_transmission_adapter()` (in `sim/degradation_injection.py`) wraps
 robosuite's `robot.control()`. In v0.1.1, every call advanced the virtual motor
@@ -25,7 +31,7 @@ The substeps were added after the contact spring diverged "at the 20 Hz control
 step" (development log, item 3). That diagnosis assumed one adapter call per
 control step, which is where the error came in.
 
-## Evidence
+### Evidence
 
 **1. Direct count.** `sim/scripts/check_transmission_timing.py`, robosuite
 1.4.0, MuJoCo 2.3.7, Panda, OSC_POSE, Lift task:
@@ -64,11 +70,52 @@ means by imposed backlash:
 
 The step between b = 0 and every b > 0, with no further dependence on b, is what
 the bug produces. This is the pattern v0.1.1 reported as its first result.
+Error 2 below acted the same way at every b, so it does not explain the step.
+
+## Error 2: leftover action-space wear wrapper
+
+The repository tells users to add one block to GR00T's `rollout_policy.py`,
+inside `get_libero_env_fn()` ([`reproduce.md`](reproduce.md), step 3). The copy
+on the cluster also had a line from July–August wear experiments in
+`create_eval_env()`, which builds every evaluation environment:
+
+```python
+env = DegradationInjectionWrapper(env, WearModel(WearModelConfig(
+    initial_backlash_deg=0.0, k_wear=0.3, wear_arrhenius_alpha=0.2772), ...),
+    ThermalModel(ThermalModelConfig(heating_rate_c_per_step=0.0)),
+    log_path=".../eval_videos/log_h2_sensitivity.csv")
+```
+
+This wrapper sits outside the transmission wrapper and acts on the policy's
+actions. Each episode starts with zero backlash. On every step the backlash
+grows by 0.3 × |action| × |velocity| (in degrees), and a play operator with
+that width is applied to the action. Long episodes, which are mostly failures,
+accumulate the most.
+
+**Evidence that it was active for all v0.1.1 data:**
+
+- The wrapper writes one row to `log_h2_sensitivity.csv` at the end of every
+  episode, and nothing else writes to that file.
+- The file's last write was 14 August 2026, 16:25. Every v0.1.1 diagnostic CSV
+  was written between 10 August, 15:32 and 13 August, 13:24, inside the period
+  the file was being written.
+- The file holds 13,430 rows with heating off, which is how the line was
+  configured. The 29 diagnostic CSVs hold 9,944 rows, and some of those files
+  are concatenations of others.
+
+**Size.** In those 13,430 rows, the backlash at the end of the episode had a
+median of 1.6°, a 90th percentile of 13.5° and a maximum of 99.8°.
+
+The line was never part of this repository, and the repository's tests could
+not see it. It was found on 22 December 2026, while preparing the corrected
+collection, by reading the diff of the cluster's `rollout_policy.py` against
+upstream GR00T.
 
 ## What is withdrawn
 
-Everything that uses b > 0 episodes:
+All v0.1.1 simulation results:
 
+- the nominal success at b = 0 (85–91%);
 - "success responds to backlash as a step, independent of its size";
 - all held-out AUROC results (model ladder, M_all − M_B, the first-200-step
   analysis, degraded-only results);
@@ -81,11 +128,9 @@ repository.
 
 ## What is not affected
 
-- Runs at b = 0. They take an exact pass-through path, so the nominal success
-  of 85–91% stands.
 - The analysis pipeline (`analysis/`), the outcome-blind first-200-step design
   and the `ee_path_length` correction. These are code and design. They were
-  correct, but the b > 0 data they ran on was not.
+  correct, but the data they ran on was not.
 - The hardware rig, its firmware and scripts, and the H1 and H3 protocols. None
   of them take simulation input.
 
@@ -106,6 +151,12 @@ The logged CSVs stay in `data/` unchanged, as the record behind this erratum.
   `env.step()`. The value must equal the control timestep (0.05 s in LIBERO). A
   v0.1.1-style error would now show up in the data itself.
 - **Per-episode seed.** `reset_seed` records the seed passed to `reset()`.
+- **Checking the evaluation script.** [`reproduce.md`](reproduce.md) now says to
+  diff the patched `rollout_policy.py` against upstream GR00T before collecting,
+  and to confirm that the transmission block is the only change. The collection
+  scripts in `sim/scripts/` refuse to start if `create_eval_env()` still applies
+  the old wrapper. They also record the hashes of `rollout_policy.py` and
+  `degradation_injection.py` next to each output CSV.
 - **Model-on reference condition.** At b = 0 the model is bypassed, so any
   comparison against b = 0 mixes backlash with the effect of the model itself.
   With the fix, b = 1e-4 still moves the end effector by about 9.5 mm from the
@@ -121,7 +172,7 @@ The logged CSVs stay in `data/` unchanged, as the record behind this erratum.
   joints. `TransmissionAdapterConfig.motor_inertia` now documents that it
   accepts a per-joint array.
 
-## Why the tests missed it
+## Why the tests missed error 1
 
 The old tests called `JointTorqueTransmissionAdapter.step()` directly with
 dt = 0.002 s. That is the correct value, but it never went through the path
@@ -138,8 +189,11 @@ robosuite actually uses. Two new test files close the gap:
   65 mm), and checks that the error at b = 0.5 is more than twice the error at
   b = 1e-4.
 
-## How it was found
+## How they were found
 
-A code review on 22 December 2026 traced robosuite's call path and noticed that
-the joint-velocity statistics in the public logs do not depend on b. Both
-findings were reproduced independently before this erratum was written.
+Error 1: a code review on 22 December 2026 traced robosuite's call path and
+noticed that the joint-velocity statistics in the public logs do not depend on
+b. Both findings were reproduced independently before this erratum was written.
+
+Error 2: the same day, while setting up the corrected collection on the
+cluster (see above).

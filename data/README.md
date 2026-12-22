@@ -1,10 +1,11 @@
 # Data
 
-> **v0.1.1 timestep bug (see [`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)).**
-> Every row with `backlash_rad > 0` in these files was produced by a transmission model
-> that integrated its motor 25× faster than real time, so it does not represent the
-> backlash it is labelled with. Rows with `backlash_rad = 0` took the exact pass-through
-> path and are valid. The files are kept unchanged as the record behind the erratum.
+> **Withdrawn data (see [`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)).**
+> No row in these files is a valid measurement. Every episode also passed through a
+> leftover action-space wear wrapper in the evaluation script, which added backlash that
+> grew during the episode. In addition, rows with `backlash_rad > 0` came from a
+> transmission model that integrated its motor 25× faster than real time. The files are
+> kept unchanged as the record behind the erratum.
 
 One row per episode, written by `TransmissionEnvWrapper` at the end of each
 episode. All files are plain numeric CSVs.

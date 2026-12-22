@@ -28,6 +28,15 @@ MAX_EPISODE_STEPS="${MAX_EPISODE_STEPS:-720}"
 
 REPO_SIM="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PYTHONPATH="$REPO_SIM:${PYTHONPATH:-}"
+# Refuse to run if anything besides the transmission block wraps the environments
+# (v0.1.1: a leftover wear wrapper in create_eval_env() invalidated all data; see
+# docs/erratum-2026-12.md). Run from the Isaac-GR00T root.
+if sed -n '/^def create_eval_env/,/^def /p' gr00t/eval/rollout_policy.py | grep -q "Wrapper(env, WearModel\|DegradationInjectionWrapper"; then
+  echo "ABORT: create_eval_env() in gr00t/eval/rollout_policy.py still applies DegradationInjectionWrapper" >&2
+  exit 1
+fi
+sha256sum gr00t/eval/rollout_policy.py "$(python -c 'import degradation_injection as d; print(d.__file__)')" \
+  > "${OUT_CSV%.csv}_code.sha256"
 export LIBERO_JOINT_TRANSMISSION=1
 export LIBERO_DIAGNOSTIC_LOG="$OUT_CSV"
 
