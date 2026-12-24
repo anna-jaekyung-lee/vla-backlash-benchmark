@@ -1,0 +1,92 @@
+
+==========================================================================================
+R2_scene4_full [full-episode]: Held-out model ladder (train n=728, test n=728)
+==========================================================================================
+  generic feature 사용: ['mean_action_magnitude', 'action_total_variation', 'joint_vel_rms', 'ee_path_length']
+  [M_B (backlash only)           ] AUROC=0.7874  AUPRC=0.9006(prevalence=0.769)  logloss=0.4367  Brier=0.1391
+  [M_G (generic only)            ] AUROC=0.9544  AUPRC=0.9792(prevalence=0.769)  logloss=0.1968  Brier=0.0538
+  [M_S (transmission state only) ] AUROC=0.9232  AUPRC=0.9622(prevalence=0.769)  logloss=0.2576  Brier=0.0660
+  [M_BG (backlash+generic)       ] AUROC=0.9717  AUPRC=0.9853(prevalence=0.769)  logloss=0.1330  Brier=0.0320
+  [M_BS (backlash+state)         ] AUROC=0.9215  AUPRC=0.9589(prevalence=0.769)  logloss=0.2549  Brier=0.0651
+  [M_all (backlash+generic+state)] AUROC=0.9773  AUPRC=0.9866(prevalence=0.769)  logloss=0.1125  Brier=0.0270
+
+--- 핵심 비교: paired bootstrap AUROC 차이 ---
+  M_G - M_B    (generic이 static backlash보다 나은가 -- 핵심 비교): mean_diff=+0.1677, 95% CI=[+0.1292, +0.2077]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_S - M_B    (state가 static backlash보다 나은가 -- 핵심 비교): mean_diff=+0.1365, 95% CI=[+0.1027, +0.1732]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_B  (combined가 static backlash보다 나은가 -- primary comparison): mean_diff=+0.1907, 95% CI=[+0.1543, +0.2303]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_G   (state가 generic에 주는 추가가치): mean_diff=+0.0231, 95% CI=[+0.0089, +0.0392]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_BG  (state가 backlash+generic에 주는 추가가치): mean_diff=+0.0057, 95% CI=[-0.0031, +0.0144]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_S   (backlash+generic이 state에 주는 추가가치): mean_diff=+0.0542, 95% CI=[+0.0310, +0.0806]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_BS  (generic이 backlash+state에 주는 추가가치): mean_diff=+0.0561, 95% CI=[+0.0327, +0.0848]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_BG - M_G    (backlash가 generic에 주는 추가가치): mean_diff=+0.0174, 95% CI=[+0.0047, +0.0307]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_BS - M_S    (backlash가 state에 주는 추가가치): mean_diff=-0.0019, 95% CI=[-0.0137, +0.0100]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_S - M_G     (state vs generic 단독 비교): mean_diff=-0.0311, 95% CI=[-0.0538, -0.0116]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+
+==========================================================================================
+R2_scene4_full [prefix-50]: Held-out model ladder (train n=728, test n=728)
+==========================================================================================
+  generic feature 사용: ['prefix50_mean_action_magnitude', 'prefix50_action_total_variation', 'prefix50_joint_vel_rms', 'prefix50_ee_path_length']
+  [M_B (backlash only)           ] AUROC=0.7874  AUPRC=0.9006(prevalence=0.769)  logloss=0.4367  Brier=0.1391
+  [M_G (generic only)            ] AUROC=0.7363  AUPRC=0.8778(prevalence=0.769)  logloss=0.4751  Brier=0.1517
+  [M_S (transmission state only) ] AUROC=0.7812  AUPRC=0.9049(prevalence=0.769)  logloss=0.4460  Brier=0.1426
+  [M_BG (backlash+generic)       ] AUROC=0.7871  AUPRC=0.9087(prevalence=0.769)  logloss=0.4371  Brier=0.1389
+  [M_BS (backlash+state)         ] AUROC=0.7805  AUPRC=0.9060(prevalence=0.769)  logloss=0.4408  Brier=0.1399
+  [M_all (backlash+generic+state)] AUROC=0.7820  AUPRC=0.9039(prevalence=0.769)  logloss=0.4401  Brier=0.1392
+
+--- 핵심 비교: paired bootstrap AUROC 차이 ---
+  M_G - M_B    (generic이 static backlash보다 나은가 -- 핵심 비교): mean_diff=-0.0505, 95% CI=[-0.0795, -0.0219]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_S - M_B    (state가 static backlash보다 나은가 -- 핵심 비교): mean_diff=-0.0062, 95% CI=[-0.0149, +0.0019]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_B  (combined가 static backlash보다 나은가 -- primary comparison): mean_diff=-0.0053, 95% CI=[-0.0188, +0.0081]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_G   (state가 generic에 주는 추가가치): mean_diff=+0.0453, 95% CI=[+0.0187, +0.0704]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_BG  (state가 backlash+generic에 주는 추가가치): mean_diff=-0.0050, 95% CI=[-0.0134, +0.0042]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_S   (backlash+generic이 state에 주는 추가가치): mean_diff=+0.0010, 95% CI=[-0.0112, +0.0132]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_BS  (generic이 backlash+state에 주는 추가가치): mean_diff=+0.0016, 95% CI=[-0.0056, +0.0080]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_BG - M_G    (backlash가 generic에 주는 추가가치): mean_diff=+0.0503, 95% CI=[+0.0268, +0.0745]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_BS - M_S    (backlash가 state에 주는 추가가치): mean_diff=-0.0007, 95% CI=[-0.0104, +0.0088]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_S - M_G     (state vs generic 단독 비교): mean_diff=+0.0443, 95% CI=[+0.0207, +0.0685]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+
+==========================================================================================
+R2_scene4_full [prefix-100]: Held-out model ladder (train n=728, test n=728)
+==========================================================================================
+  generic feature 사용: ['prefix100_mean_action_magnitude', 'prefix100_action_total_variation', 'prefix100_joint_vel_rms', 'prefix100_ee_path_length']
+  [M_B (backlash only)           ] AUROC=0.7874  AUPRC=0.9006(prevalence=0.769)  logloss=0.4367  Brier=0.1391
+  [M_G (generic only)            ] AUROC=0.7629  AUPRC=0.9020(prevalence=0.769)  logloss=0.4574  Brier=0.1451
+  [M_S (transmission state only) ] AUROC=0.7828  AUPRC=0.9046(prevalence=0.769)  logloss=0.4430  Brier=0.1417
+  [M_BG (backlash+generic)       ] AUROC=0.7883  AUPRC=0.9055(prevalence=0.769)  logloss=0.4336  Brier=0.1367
+  [M_BS (backlash+state)         ] AUROC=0.7817  AUPRC=0.9061(prevalence=0.769)  logloss=0.4393  Brier=0.1396
+  [M_all (backlash+generic+state)] AUROC=0.7871  AUPRC=0.9041(prevalence=0.769)  logloss=0.4335  Brier=0.1366
+
+--- 핵심 비교: paired bootstrap AUROC 차이 ---
+  M_G - M_B    (generic이 static backlash보다 나은가 -- 핵심 비교): mean_diff=-0.0239, 95% CI=[-0.0462, -0.0009]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_S - M_B    (state가 static backlash보다 나은가 -- 핵심 비교): mean_diff=-0.0046, 95% CI=[-0.0109, +0.0021]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_B  (combined가 static backlash보다 나은가 -- primary comparison): mean_diff=+0.0001, 95% CI=[-0.0157, +0.0156]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_G   (state가 generic에 주는 추가가치): mean_diff=+0.0240, 95% CI=[+0.0066, +0.0405]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_BG  (state가 backlash+generic에 주는 추가가치): mean_diff=-0.0011, 95% CI=[-0.0066, +0.0042]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_S   (backlash+generic이 state에 주는 추가가치): mean_diff=+0.0047, 95% CI=[-0.0121, +0.0220]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_BS  (generic이 backlash+state에 주는 추가가치): mean_diff=+0.0055, 95% CI=[-0.0075, +0.0176]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_BG - M_G    (backlash가 generic에 주는 추가가치): mean_diff=+0.0251, 95% CI=[+0.0088, +0.0415]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_BS - M_S    (backlash가 state에 주는 추가가치): mean_diff=-0.0008, 95% CI=[-0.0190, +0.0163]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_S - M_G     (state vs generic 단독 비교): mean_diff=+0.0193, 95% CI=[-0.0025, +0.0425]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+
+==========================================================================================
+R2_scene4_full [prefix-200]: Held-out model ladder (train n=728, test n=728)
+==========================================================================================
+  generic feature 사용: ['prefix200_mean_action_magnitude', 'prefix200_action_total_variation', 'prefix200_joint_vel_rms', 'prefix200_ee_path_length']
+  [M_B (backlash only)           ] AUROC=0.7874  AUPRC=0.9006(prevalence=0.769)  logloss=0.4367  Brier=0.1391
+  [M_G (generic only)            ] AUROC=0.8873  AUPRC=0.9474(prevalence=0.769)  logloss=0.2732  Brier=0.0722
+  [M_S (transmission state only) ] AUROC=0.8001  AUPRC=0.9154(prevalence=0.769)  logloss=0.4318  Brier=0.1373
+  [M_BG (backlash+generic)       ] AUROC=0.8845  AUPRC=0.9439(prevalence=0.769)  logloss=0.2731  Brier=0.0719
+  [M_BS (backlash+state)         ] AUROC=0.8064  AUPRC=0.9136(prevalence=0.769)  logloss=0.4265  Brier=0.1350
+  [M_all (backlash+generic+state)] AUROC=0.8809  AUPRC=0.9389(prevalence=0.769)  logloss=0.2681  Brier=0.0692
+
+--- 핵심 비교: paired bootstrap AUROC 차이 ---
+  M_G - M_B    (generic이 static backlash보다 나은가 -- 핵심 비교): mean_diff=+0.1011, 95% CI=[+0.0667, +0.1380]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_S - M_B    (state가 static backlash보다 나은가 -- 핵심 비교): mean_diff=+0.0125, 95% CI=[-0.0000, +0.0250]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_B  (combined가 static backlash보다 나은가 -- primary comparison): mean_diff=+0.0945, 95% CI=[+0.0566, +0.1339]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_G   (state가 generic에 주는 추가가치): mean_diff=-0.0067, 95% CI=[-0.0168, +0.0030]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_BG  (state가 backlash+generic에 주는 추가가치): mean_diff=-0.0039, 95% CI=[-0.0114, +0.0036]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_all - M_S   (backlash+generic이 state에 주는 추가가치): mean_diff=+0.0820, 95% CI=[+0.0461, +0.1184]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_all - M_BS  (generic이 backlash+state에 주는 추가가치): mean_diff=+0.0759, 95% CI=[+0.0400, +0.1094]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)
+  M_BG - M_G    (backlash가 generic에 주는 추가가치): mean_diff=-0.0028, 95% CI=[-0.0084, +0.0023]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_BS - M_S    (backlash가 state에 주는 추가가치): mean_diff=+0.0061, 95% CI=[-0.0052, +0.0171]  -> 유의하지 않음(CI가 0 포함)  (n_boot=1000)
+  M_S - M_G     (state vs generic 단독 비교): mean_diff=-0.0887, 95% CI=[-0.1236, -0.0558]  -> 유의(CI가 0을 안 포함)  (n_boot=1000)

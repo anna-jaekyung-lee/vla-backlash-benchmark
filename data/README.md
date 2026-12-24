@@ -1,15 +1,42 @@
 # Data
 
-> **Withdrawn data (see [`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)).**
+> **Withdrawn v0.1.1 data: everything outside `v02/` (see [`../docs/erratum-2026-12.md`](../docs/erratum-2026-12.md)).**
 > No row in these files is a valid measurement. Every episode also passed through a
 > leftover action-space wear wrapper in the evaluation script, which added backlash that
 > grew during the episode. In addition, rows with `backlash_rad > 0` came from a
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
-`v02/` is separate. It holds the SHA-256 hashes of the v0.2 R1 and R2 files,
-committed before R3 was collected ([`../docs/v02-validation-and-freeze.md`](../docs/v02-validation-and-freeze.md)).
-The v0.2 data files themselves are published with the v0.2 release.
+## `v02/`: the v0.2 collections (valid)
+
+The banner above does not apply here. These files were collected with the
+corrected transmission model and without the leftover wrapper, and every row
+passed the integrity checks in `analysis/v02_prepare.py`.
+
+- `v02_<REP>_<task>/b<value>.csv`: one file per replicate (R1 fit, R2
+  validate, R3 confirmatory), task (`scene3`, `scene4`, `livingroom2`) and
+  backlash level (0, 1e-4, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5 rad), with about
+  104 episodes each. 7,486 episodes in all.
+- `collection_log.csv`: task string, base seed, episodes requested and, for R3,
+  the freeze commit each file was collected under.
+- `code_sha256.txt`: hashes of `degradation_injection.py` and of the GR00T
+  `rollout_policy.py` used for every file. They are the same for all 72.
+- `R1R2_sha256.txt` was committed with the freeze, before R3 existed.
+  `R3_sha256.txt` was added with the results. Check them with
+  `cd data/v02 && sha256sum -c R1R2_sha256.txt R3_sha256.txt`.
+
+Columns beyond the v0.1.1 set:
+
+| Column | Meaning |
+|---|---|
+| `reset_seed` | seed of the sub-environment's first reset (empty for later episodes) |
+| `reversal_count_phys`, `reversal_rate_phys`, `contact_ratio_phys` | transmission statistics counted on every physics step; the v0.2 analysis uses these |
+| `reversal_count`, `reversal_rate`, `contact_ratio` | the same statistics counted once per control step, as in v0.1.1 |
+| `adapter_time_per_step`, `adapter_calls_per_step` | self-check: must be 0.05 s and 25 |
+| `ee_path_length`, `ee_path_length_cumulative` | per-step mean and total end-effector path |
+
+Each also has `prefix50_`, `prefix100_` and `prefix200_` versions computed over
+the first K control steps.
 
 One row per episode, written by `TransmissionEnvWrapper` at the end of each
 episode. All files are plain numeric CSVs.

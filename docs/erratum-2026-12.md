@@ -2,6 +2,10 @@
 
 22 December 2026
 
+> **Update, 28 December 2026.** The simulation results are replaced by v0.2,
+> collected with both errors fixed under a pre-registered plan. See the
+> [README](../README.md#results-v02) and its comparison with v0.1.1.
+
 **All v0.1.1 simulation results are withdrawn, including those at b = 0.** Two
 independent errors affected the data:
 

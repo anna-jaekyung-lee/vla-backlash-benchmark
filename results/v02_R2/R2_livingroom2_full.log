@@ -1,0 +1,10 @@
+data/v02/v02_R2_livingroom2: 8 files, 831 episodes
+  excluded b = 0: 103 episodes
+  wrote results/v02_R2/R2_livingroom2_full.csv: 728 episodes
+    b = 0.0001 n =  104  success = 0.92
+    b = 0.05   n =  104  success = 0.94
+    b = 0.1    n =  104  success = 0.89
+    b = 0.15   n =  104  success = 0.86
+    b = 0.2    n =  104  success = 0.81
+    b = 0.3    n =  104  success = 0.62
+    b = 0.5    n =  104  success = 0.39

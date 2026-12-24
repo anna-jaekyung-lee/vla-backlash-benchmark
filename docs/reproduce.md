@@ -119,6 +119,11 @@ v0.1.1 data ended up with the cumulative path-length value.
 
 ## 6. Analyze
 
-Put new CSVs in `data/raw/` under the names the scripts expect, or edit the
+For collections laid out like `data/v02/` (one directory per replicate and
+task, one `b<value>.csv` per level), run
+`python analysis/v02_confirmatory.py <root> --fit R1 --test R3`. See
+[`analysis/README.md`](../analysis/README.md).
+
+For the v0.1.1 layout, put new CSVs in `data/raw/` under the names the scripts expect, or edit the
 paths in `analysis/reproduce_all.sh`, then run it. See
 [`analysis/README.md`](../analysis/README.md).

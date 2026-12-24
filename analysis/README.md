@@ -1,5 +1,23 @@
 # Analysis pipeline
 
+## v0.2
+
+```bash
+python analysis/v02_confirmatory.py data/v02 --fit R1 --test R3    # ~15 min, CPU
+python analysis/plot_v02.py
+```
+
+`v02_confirmatory.py` was frozen before R3 was collected
+([`../docs/v02-validation-and-freeze.md`](../docs/v02-validation-and-freeze.md)).
+It runs `v02_prepare.py` (integrity checks, b = 0 removed, K = 200 risk set,
+physics-step transmission statistics) and then the frozen
+`held_out_model_ladder.py`, and applies the pre-registered decision rule. Its
+output is in `results/v02_R3/`; with `--test R2` it gives the validation run
+in `results/v02_R2/`. The bootstrap uses a fixed seed, so reruns are
+identical.
+
+The rest of this page describes the v0.1.1 pipeline.
+
 ## One command
 
 ```bash

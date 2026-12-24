@@ -1,0 +1,2 @@
+# v0.2 data files are kept byte-for-byte (CRLF line endings) so their SHA-256 hashes stay valid
+data/v02/v02_*/*.csv binary

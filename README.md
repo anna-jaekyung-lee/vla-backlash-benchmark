@@ -6,28 +6,15 @@ A joint-torque backlash model for LIBERO/robosuite with per-episode
 diagnostics, a frozen statistical pipeline, and a printed single-joint rig for
 measuring backlash on real servos.
 
-**Status:** v0.1.2 · simulation model corrected (see below) · hardware rig build in progress
+**Status:** v0.2 · pre-registered simulation results · hardware rig build in progress
 
-> **Correction (v0.1.2, 2026-12-22).** All v0.1.1 simulation results are
-> withdrawn, including those at b = 0. Two errors affected the data:
->
-> 1. The transmission adapter advanced its motor model by the 0.05 s control
->    period on every 0.002 s physics step (robosuite 1.4 calls `robot.control()`
->    25 times per `env.step()`), so every b > 0 run simulated a motor moving 25×
->    too fast. The published logs show this as a step change between b = 0 and
->    b > 0 that does not depend on b (SCENE3 joint-velocity RMS: 0.22 at b = 0,
->    0.36–0.38 for every b from 0.01 to 1.0). Fixed in v0.1.2, with tests that
->    catch it.
-> 2. The GR00T evaluation script used for collection still wrapped every
->    environment in an older action-space wear model left over from earlier
->    experiments. Every v0.1.1 episode, b = 0 included, had extra backlash that
->    grew during the episode (median 1.6°, 90th percentile 13.5° by the end).
->    Removed from the evaluation script.
->
-> Details and evidence: [`docs/erratum-2026-12.md`](docs/erratum-2026-12.md).
-> Unaffected: the frozen analysis pipeline, the outcome-blind first-200-step
-> design, and the hardware rig. In the code, b is the total free-play width; the
-> v0.1.1 preprint wrongly called it the half-width.
+> **v0.2 replaces the v0.1.1 simulation results.** Two errors affected the
+> v0.1.1 data. The transmission model integrated its motor 25× faster than real
+> time, and the evaluation script still wrapped every environment in an older
+> action-space wear model. Both were fixed in v0.1.2, and the results below were
+> collected again under a plan registered before collection. Details of the
+> errors: [`docs/erratum-2026-12.md`](docs/erratum-2026-12.md). What changed in
+> the findings: [Changes from v0.1.1](#changes-from-v011).
 
 ---
 
@@ -42,6 +29,77 @@ For a closed-loop VLA policy that is not guaranteed. The same backlash can
 produce different *realized* behavior depending on how the policy moves. This
 project logs both the imposed severity and the realized execution state of
 every episode, so that the two can be compared as predictors of failure.
+
+## Results (v0.2)
+
+GR00T N1.7 (LIBERO-10 checkpoint) on three LIBERO-10 tasks, at 8 backlash
+levels, in three replicates of about 104 episodes per level: 7,486 episodes.
+The plan was registered before collection
+([`docs/preregistration-v0.2.md`](docs/preregistration-v0.2.md)). Models were
+fit on replicate R1 and checked on R2. The analysis was then frozen
+([`docs/v02-validation-and-freeze.md`](docs/v02-validation-and-freeze.md)),
+and R3 was collected after the freeze and analyzed once.
+
+**1. Success falls gradually with backlash.** It stays at its nominal level up
+to b = 0.05 rad and declines beyond that, to 0.36–0.49 at 0.5 rad in R3. The
+three replicates agree. Turning the model on with near-zero backlash
+(b = 1e-4) changes nothing compared with bypassing it (b = 0): the difference
+in success is −0.07 to +0.02 across tasks, and every 95% CI includes 0.
+
+![success vs backlash](docs/figures/v02_success_vs_b.png)
+
+**2. Within the first 200 steps, execution state predicts failure beyond the
+imposed backlash.** This is the pre-registered primary test, and it is
+supported in all three tasks (the rule required two). The window is the first
+200 control steps, because failed episodes run to the time limit and
+whole-episode statistics partly encode the outcome. In SCENE3 the CI's lower
+bound is just above zero.
+
+| R3, first 200 steps | SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|
+| M_B: imposed backlash only | 0.712 | 0.846 | 0.790 |
+| M_G: generic motion statistics | 0.723 | 0.915 | 0.867 |
+| M_S: transmission state | 0.712 | 0.857 | 0.875 |
+| M_all: everything | 0.739 | 0.918 | 0.889 |
+| **M_all − M_B** [95% bootstrap CI] | **+0.027** [+0.001, +0.053] | **+0.073** [+0.045, +0.101] | **+0.099** [+0.062, +0.134] |
+
+Held-out AUROC, models fit on R1. CIs from a paired episode-level bootstrap
+(1000 resamples).
+
+**3. Most of that signal is in generic motion statistics.** Action magnitude,
+smoothness and joint and end-effector speed carry nearly all of it. Those are
+things any robot already logs. Transmission state adds information beyond them
+only in LIVING_ROOM2 (M_all − M_BG = +0.023 [+0.008, +0.040]); in SCENE3 and
+SCENE4 it adds nothing. On its own, it beats the imposed backlash clearly in
+LIVING_ROOM2 (+0.085), barely in SCENE4 (+0.011) and not in SCENE3. R2 showed
+the same pattern before the freeze.
+
+![ladder](docs/figures/v02_ladder.png)
+
+**4. The advantage builds up during the episode (exploratory).** Using only
+the first 50 steps, M_all − M_B is +0.007, +0.014 and +0.015 (significant only
+in SCENE4). By 100 steps it is +0.085 in LIVING_ROOM2 and +0.020 in SCENE4, and still
+not significant in SCENE3 (+0.007).
+This analysis was not pre-registered.
+
+Over full episodes, M_all − M_B is +0.19 to +0.24, but those features partly
+encode episode length and therefore the outcome.
+
+All numbers: [`results/v02_R3/summary.md`](results/v02_R3/summary.md).
+Validation run (fit R1, test R2): [`results/v02_R2/summary.md`](results/v02_R2/summary.md).
+
+### Changes from v0.1.1
+
+| v0.1.1 claim | v0.2 |
+|---|---|
+| Success responds to backlash as a step; its size makes no difference. | Not reproduced. The step came from the timestep error. Success declines gradually beyond about 0.05 rad. |
+| In the first 200 steps, execution state beats the severity label by +0.17 and +0.13 AUROC on two of three tasks. | Holds in direction and now in all three tasks, with smaller gains (+0.03 to +0.10). The imposed value alone now predicts more in SCENE3 and SCENE4 (full-episode AUROC 0.70 and 0.80, against 0.67 and 0.60 in v0.1.1), because success depends on the size of the backlash. |
+| Among degraded episodes, the backlash-only model is at chance (AUROC 0.49–0.58). | Not reproduced. With b = 0 excluded, it reaches 0.71–0.85 in the first 200 steps. |
+| Most of the signal is in generic motion statistics. | Holds. |
+| Transmission state adds nothing significant once generic motion is in the model. | Holds in SCENE3 and SCENE4. In LIVING_ROOM2 it adds +0.023. |
+| Transmission state alone beats the severity label in every task. | Only clearly in LIVING_ROOM2. |
+| Nothing beats the severity label with 50 steps; the advantage appears later. | Similar, and exploratory: small or none at 50 steps, larger by 200. |
+| The advantage holds across two checkpoints and on backlash levels held out of fitting. | Not repeated in v0.2. No claim. |
 
 ## How backlash is simulated
 
@@ -67,11 +125,14 @@ measured against it.
 
 - **Fit, validate, freeze, test.** Models are fit on one collection and checked
   on a second. Feature definitions, model specs and analysis code are then
-  committed. A third collection is analyzed once with the frozen code.
+  committed. A third collection is analyzed once with the frozen code. For v0.2,
+  the registration (commit `7fb61eb`, [`docs/preregistration-v0.2.md`](docs/preregistration-v0.2.md))
+  and the freeze (commit `1551e0a`) were pushed before the collections they govern, and every R3 data
+  file records the freeze commit ([`data/v02/collection_log.csv`](data/v02/collection_log.csv)).
 - **Outcome-blind window.** Failed episodes run to the time limit, so
   whole-episode statistics partly encode episode length, which is nearly the
-  outcome. The primary analysis uses only the first 200 control steps, which
-  every episode reaches.
+  outcome. The primary analysis uses only the first 200 control steps, and
+  only episodes still running at step 200.
 - **Model ladder.** Held-out AUROC of the imposed severity alone, generic motion
   statistics, transmission state, and all of them together, with bootstrap
   confidence intervals.
@@ -87,12 +148,15 @@ exactly before analysis.
 sim/            transmission model + diagnostics wrapper, regression tests (incl. a robosuite
                 integration test), GR00T integration snippet, data-collection scripts,
                 timing check (sim/scripts/check_transmission_timing.py)
-analysis/       frozen analysis scripts, feature correction, reproduce_all.sh
-data/           per-episode diagnostic CSVs from v0.1.1, kept unchanged as the record
-                behind the erratum (b > 0 rows were produced by the timestep bug)
+analysis/       frozen analysis scripts, v0.2 runner (v02_confirmatory.py) and figures
+                (plot_v02.py), feature correction, reproduce_all.sh for v0.1.1
+data/           v02/: the v0.2 per-episode CSVs, hashes and collection log;
+                everything else: the v0.1.1 CSVs, kept unchanged as the record behind the erratum
+results/        v02_R3/: confirmatory analysis output; v02_R2/: validation run
 hardware/       printed rig v2: STLs + parametric CAD, BOM, build guide, Pico firmware,
                 logging + analysis (tested on a simulated rig), pre-registered protocols
-docs/           how to collect data, development log, erratum
+docs/           pre-registration, validation and freeze record, how to collect data,
+                development log, erratum
 media/          notes on rollout videos (large files live in GitHub Releases)
 ```
 
@@ -108,6 +172,14 @@ The robosuite integration test and the timing check need robosuite 1.4.0
 (Python 3.10): `pip install robosuite==1.4.0 mujoco==2.3.7 "numpy<2"`, then
 `python sim/scripts/check_transmission_timing.py`.
 
+Reproducing the v0.2 results from the data in this repository (CPU only, about
+15 minutes; output identical to `results/v02_R3/`):
+
+```bash
+python analysis/v02_confirmatory.py data/v02 --fit R1 --test R3
+python analysis/plot_v02.py
+```
+
 Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md).
 Building the rig: [`hardware/README.md`](hardware/README.md).
 
@@ -115,7 +187,7 @@ Building the rig: [`hardware/README.md`](hardware/README.md).
 
 Several bugs silently invalidated results before they were caught:
 
-- the timestep error above;
+- the timestep error and the leftover wrapper described in the erratum;
 - an adapter that detached itself on every environment reset, so a full
   severity sweep had zero effect;
 - an outcome-leaking success proxy;
@@ -133,7 +205,10 @@ how it was found.
 - [x] v0.1.2: physics-rate coupling fix, integration tests, per-step self-check in the logs
 - [ ] Print and fit-check the rig; characterize real backlash (H1)
 - [ ] H3: fixed-gap reversal intervention (marker or mechanism?)
-- [ ] Simulation collections with the corrected model (v0.2)
+- [x] v0.2: pre-registered simulation collections with the corrected model
+- [ ] v0.3: early-failure monitor built on the first 200 steps, tested against a
+      random-trigger control at the same trigger rate (new pre-registration, new replicate)
+- [ ] v0.3: backlash compensation in the controller; does the drop in success move to larger b?
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
 
 ## Citing
@@ -146,7 +221,7 @@ how it was found.
   year         = {2026},
   howpublished = {\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}},
   doi          = {10.5281/zenodo.25036796},
-  note         = {Version 0.1.2}
+  note         = {Version 0.2.0}
 }
 ```
 

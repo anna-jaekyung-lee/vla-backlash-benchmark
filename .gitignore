@@ -24,5 +24,8 @@ data/corrected/
 # rig dry runs (simulated)
 hardware/data/sim_dryrun/
 
-# written by analysis/reproduce_all.sh
-results/
+# written by analysis/reproduce_all.sh; the v0.2 summaries and ladder outputs are tracked
+results/*
+!results/v02_R2/
+!results/v02_R3/
+results/v02_R*/*.csv
