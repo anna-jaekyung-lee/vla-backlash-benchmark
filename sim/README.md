@@ -31,6 +31,9 @@ python scripts/check_transmission_timing.py   # needs robosuite 1.4: calls and i
   `LIBERO_MONITOR_JSON` it builds the v0.2 wrapper. `scripts/setup_v03b.sh` prepares an
   already patched Isaac-GR00T checkout for v0.3b without modifying its `rollout_policy.py`.
   See [`../docs/plan-v0.3.md`](../docs/plan-v0.3.md).
+- `compensation.py` (v0.3c): `CompensatedTransmissionAdapter`, a subclass of the adapter that
+  adds a gap-closing motor torque; identical to the v0.2 adapter when off.
+  `scripts/check_compensation.py` prints the path-error table its default gains were chosen from.
 - `scripts/run_sweep.sh`, `scripts/run_causal_mediation.sh`: data collection
 
 Full walkthrough: [`../docs/reproduce.md`](../docs/reproduce.md).

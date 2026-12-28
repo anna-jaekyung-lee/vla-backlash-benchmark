@@ -249,7 +249,8 @@ how it was found.
       transmission state), confirmed on a new replicate ([pre-registration](docs/preregistration-v0.3a.md))
 - [x] v0.3b pilot: randomized intervention on flagged episodes; neither intervention helped,
       so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
-- [ ] v0.3c: backlash compensation in the controller; does the drop in success move to larger b?
+- [ ] v0.3c: backlash compensation in the transmission; does the drop in success move to larger b?
+      (compensator and gains ready; pilot next)
 
 Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces

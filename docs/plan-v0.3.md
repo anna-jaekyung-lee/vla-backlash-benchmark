@@ -125,14 +125,42 @@ v0.3b, as v0.4:
   or by events that motion statistics do not capture. This needs later prefix windows in the
   logs, which the v0.2 wrapper does not write (it logs 50, 100 and 200 steps).
 
-## v0.3c: backlash compensation in the controller
+## v0.3c: backlash compensation in the transmission
 
-Classic remedy, no monitor: when the commanded torque on a joint reverses, add a feed-forward
-pulse that closes the gap quickly, using the calibrated backlash b. It acts inside the
-transmission, below the policy, so the policy sees an arm that does what it is told: the
-opposite of the v0.3b interventions, which changed the policy's commands. Question: does the drop in
-success move to larger b (it starts near 0.05 rad now)? Not coded yet. It will be designed after
-the v0.3b pilot, with its own pilot and pre-registration, and with unit tests on the adapter.
+The v0.3b interventions changed the policy's commands and the policy reacted badly. v0.3c acts
+on the motor, inside the transmission, so that the arm does what the policy asked.
+
+**Compensator** ([`sim/compensation.py`](../sim/compensation.py), `gap_pd`). While a joint is in
+the gap and its commanded torque is above 1 Nm, add a motor torque that drives the motor to the
+flank on the side of the commanded torque: a spring-damper on the motor–link displacement
+(K = 1000 Nm/rad, D = 60 Nm·s/rad, at most 50 Nm). In contact it adds nothing. It needs encoders
+on both sides of the gear and the backlash width, so it is the better-informed case; a
+motor-encoder-only version that estimates the displacement would come next if this one helps.
+`degradation_injection.py` is unchanged: the compensated adapter is a subclass, and with the
+compensation off it matches the v0.2 adapter bit for bit (tested).
+
+**Gains, chosen without the policy or task outcomes.** On a scripted robosuite motion
+([`sim/scripts/check_compensation.py`](../sim/scripts/check_compensation.py), 5 seeds), mean
+end-effector path error against the unmodified robot:
+
+| b | 1e-4 | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 |
+|---|---|---|---|---|---|---|
+| off | 9.5 mm | 11.7 | 11.1 | 15.8 | 23.9 | 37.8 |
+| compensated (default gains) | 9.5 mm | 11.3 | 9.4 | 10.2 | 12.8 | 18.7 |
+
+Higher gains overshoot into the flank and make the path worse (K = 2·10⁴ without a deadband:
+35.9 mm at b = 0.3); without the 1 Nm deadband the compensator chatters between flanks on joints
+whose commanded torque hovers around zero.
+
+**Pilot (exploratory).** All three tasks, b = 1e-4, 0.1, 0.2, 0.3 and 0.5, compensation `none`
+and `gap_pd` (`none` runs the v0.2 physics through the same code path), 100 episodes per job:
+30 jobs, base seed 202612282. Read with `python analysis/v03c_pilot_summary.py <root>`.
+
+**Rule, written before the pilot.** If compensation raises success pooled over b ≥ 0.2 in at
+least 2 of 3 tasks, and does not lower it at b = 1e-4, it goes on to a pre-registered
+confirmatory run on a new replicate (b = 0.1, 0.2, 0.3, 0.5; 200 episodes per level; primary:
+pooled success difference over b ≥ 0.2, CI lower bound above 0 in at least 2 of 3 tasks).
+Otherwise the result is recorded and v0.3 closes with the monitor (v0.3a) as its main result.
 
 ## Hardware (in parallel)
 
@@ -143,8 +171,9 @@ measured b range tells us which simulated levels are realistic for an XL330-clas
 
 | Step | Needs | Cluster time |
 |---|---|---|
-| v0.3a pre-registration push | this commit | none |
-| R4 collection + analysis | v0.2 cluster files | about 1 day |
-| v0.3b pilot | v0.3 patch block on the cluster | about 1 day |
-| v0.3b pre-registration + R5 | pilot result | 1–2 days |
-| v0.3c | design after pilot | later |
+| v0.3a pre-registration push | | done |
+| R4 collection + analysis | v0.2 cluster files | done |
+| v0.3b pilot | v0.3 setup on the cluster | done |
+| v0.3b pilot record | pilot result | done |
+| v0.3c pilot | compensation on the cluster | about 1 day |
+| v0.3c pre-registration + new replicate | pilot result, if the rule above is met | 1–2 days |

@@ -5,7 +5,8 @@
 #   bash <vla-backlash-benchmark>/sim/scripts/setup_v03b.sh <vla-backlash-benchmark>
 #
 # - checks that the checkout's degradation_injection.py is the repo's (unchanged since v0.2);
-# - copies monitor_intervention.py next to it and the frozen monitors to v03_models/;
+# - copies monitor_intervention.py and compensation.py (v0.3c) next to it, and the frozen
+#   monitors to v03_models/;
 # - writes gr00t/eval/rollout_policy_v03.py: a copy of the already patched rollout_policy.py
 #   with one import line changed, so that the v0.2 block builds the monitored wrapper when
 #   LIBERO_MONITOR_JSON is set. rollout_policy.py itself is not modified.
@@ -22,7 +23,7 @@ cmp -s "$REPO/sim/degradation_injection.py" degradation_injection.py \
 n=$(grep -c "^[[:space:]]*$OLD[[:space:]]*\$" "$SRC" || true)
 [ "$n" = 1 ] || { echo "expected exactly one line '$OLD' in $SRC, found $n"; exit 1; }
 
-cp "$REPO/sim/monitor_intervention.py" .
+cp "$REPO/sim/monitor_intervention.py" "$REPO/sim/compensation.py" .
 mkdir -p v03_models
 cp "$REPO"/models/v03_monitor_*.json v03_models/
 sed "s/^\([[:space:]]*\)$OLD[[:space:]]*\$/\1$NEW/" "$SRC" > "$DST"
@@ -32,5 +33,5 @@ changed=$(diff "$SRC" "$DST" | grep -c '^[<>]' || true)
 grep -q "^[[:space:]]*$NEW\$" "$DST" || { echo "replacement line not found in $DST"; exit 1; }
 diff "$SRC" "$DST" || true
 echo
-sha256sum degradation_injection.py monitor_intervention.py "$SRC" "$DST" v03_models/*.json
+sha256sum degradation_injection.py monitor_intervention.py compensation.py "$SRC" "$DST" v03_models/*.json
 echo "setup_v03b: OK"

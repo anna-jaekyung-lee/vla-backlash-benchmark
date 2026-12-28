@@ -215,14 +215,34 @@ class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
 def transmission_wrapper_from_env(env, backlash_rad_fn, **kwargs):
     """Drop-in for TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs).
 
-    With LIBERO_MONITOR_JSON unset it returns exactly TransmissionEnvWrapper(env, backlash_rad_fn,
-    **kwargs). With it set, a MonitoredTransmissionEnvWrapper configured from LIBERO_MONITOR_MODEL,
-    LIBERO_INTERVENTION, LIBERO_INTERVENTION_PARAM, LIBERO_TREAT_PROB, LIBERO_TREAT_SEED and
-    LIBERO_DECISION_STEP. sim/scripts/setup_v03b.sh uses it to make a copy of an already patched
+    With neither LIBERO_MONITOR_JSON nor LIBERO_COMPENSATION set it returns exactly
+    TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs). With LIBERO_MONITOR_JSON, a
+    MonitoredTransmissionEnvWrapper configured from LIBERO_MONITOR_MODEL, LIBERO_INTERVENTION,
+    LIBERO_INTERVENTION_PARAM, LIBERO_TREAT_PROB, LIBERO_TREAT_SEED and LIBERO_DECISION_STEP. With
+    LIBERO_COMPENSATION (none or gap_pd; v0.3c), a CompensatedTransmissionEnvWrapper, gains from
+    LIBERO_COMP_STIFFNESS, LIBERO_COMP_DAMPING, LIBERO_COMP_MAX_TORQUE and LIBERO_COMP_DEADBAND
+    (defaults in sim/compensation.py). `none` runs the v0.2 physics through the same code path. sim/scripts/setup_v03b.sh uses it to make a copy of an already patched
     rollout_policy.py by changing one import line:
         from monitor_intervention import transmission_wrapper_from_env as TransmissionEnvWrapper
     """
     monitor_json = os.environ.get("LIBERO_MONITOR_JSON")
+    comp_mode = os.environ.get("LIBERO_COMPENSATION")
+    if comp_mode:
+        if monitor_json:
+            raise ValueError("LIBERO_COMPENSATION and LIBERO_MONITOR_JSON cannot be combined")
+        from compensation import CompensatedTransmissionEnvWrapper, CompensationConfig
+        default = CompensationConfig(mode=comp_mode)
+
+        def num(name, value):
+            v = os.environ.get(name)
+            return value if v in (None, "") else float(v)
+
+        cfg = CompensationConfig(mode=comp_mode,
+                                 stiffness=num("LIBERO_COMP_STIFFNESS", default.stiffness),
+                                 damping=num("LIBERO_COMP_DAMPING", default.damping),
+                                 max_torque=num("LIBERO_COMP_MAX_TORQUE", default.max_torque),
+                                 torque_deadband=num("LIBERO_COMP_DEADBAND", default.torque_deadband))
+        return CompensatedTransmissionEnvWrapper(env, backlash_rad_fn, compensation=cfg, **kwargs)
     if not monitor_json:
         return TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs)
     param = os.environ.get("LIBERO_INTERVENTION_PARAM")
