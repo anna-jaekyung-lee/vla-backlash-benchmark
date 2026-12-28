@@ -1,0 +1,1 @@
+rep=R6 policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it b=0.3 seed=202612286 n_episodes=200 n_envs=5 arm=gap_pd_lo compensation=gap_pd backlash_scale=0.7 freeze=6d15e1d917e005c6298192de4156c8002e79e937

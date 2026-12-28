@@ -6,7 +6,7 @@ A joint-torque backlash model for LIBERO/robosuite with per-episode
 diagnostics, a frozen statistical pipeline, and a printed single-joint rig for
 measuring backlash on real servos.
 
-**Status:** v0.3 · pre-registered simulation results · hardware rig build in progress
+**Status:** v0.4 · pre-registered simulation results for two policies · hardware rig build in progress
 
 > **v0.2 replaces the v0.1.1 simulation results.** Two errors affected the
 > v0.1.1 data. The transmission model integrated its motor 25× faster than real
@@ -209,6 +209,40 @@ cumulative sum. Older logs hold only the cumulative value in the main column;
 [`analysis/fix_ee_path_length.py`](analysis/fix_ee_path_length.py) converts it
 exactly before analysis.
 
+## Results (v0.4): the same compensation with a second policy
+
+Does compensation depend on the policy? The same compensator, with the gains set for v0.3c and not
+retuned, was run with pi0.5 (openpi's `pi05_libero` checkpoint) in the same environment and backlash
+model. After a nominal check (0.904 over the ten LIBERO-10 tasks without backlash) and a pilot, the
+test was [pre-registered](docs/preregistration-v0.4.md) with the v0.3c design and rules unchanged,
+and a new replicate, R6 (10,800 episodes), was collected and analyzed once.
+
+![compensation with GR00T and pi0.5](docs/figures/v04_two_policies.png)
+
+| R6 (pi0.5), success pooled over b = 0.2, 0.3, 0.5 | SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|
+| No compensation | 0.51 | 0.81 | 0.90 |
+| Compensated, told the true b | 0.85 | 0.97 | 0.97 |
+| **Difference** [95% CI] | **+0.342** [+0.291, +0.390] | **+0.162** [+0.128, +0.196] | **+0.068** [+0.040, +0.098] |
+| Difference, told 0.7 b (secondary) | +0.203 [+0.149, +0.256] | +0.065 [+0.024, +0.106] | +0.043 [+0.013, +0.075] |
+| Difference, told 1.3 b (secondary) | +0.197 [+0.142, +0.250] | +0.087 [+0.047, +0.126] | +0.052 [+0.022, +0.082] |
+| GR00T (R5), difference, for comparison | +0.225 | +0.349 | +0.194 |
+
+- **Compensation helps pi0.5 in all three tasks** (primary test, supported; the rule required two),
+  with gains that were never tuned on it.
+- **How much it helps follows how much is lost.** pi0.5 loses less than GR00T to backlash in SCENE4
+  and LIVING_ROOM2, mostly at b = 0.5, so there is less to recover; in SCENE4 compensation brings
+  success at b = 0.5 from 0.63 to 0.985. Both policies lose a lot in SCENE3, and both recover a lot.
+- **No measurable cost at near-zero backlash** (safety test, passed): −0.008 [−0.020, +0.003],
+  pooled over tasks.
+- **Sensitivity to a wrong b depends on the policy.** For pi0.5, a compensator told 0.7 b or 1.3 b
+  kept 40–76% of the gain and beat no compensation in every task. For GR00T in SCENE3, told 1.3 b,
+  it kept none.
+
+The comparison between policies is descriptive: pi0.5 executes 5 actions per chunk and GR00T 8, and
+pi0.5 starts each episode with 10 idle steps. The compensator is the same idealized one as in v0.3c.
+All numbers: [`results/v04_R6/summary.md`](results/v04_R6/summary.md).
+
 ## Repository
 
 ```
@@ -219,9 +253,10 @@ analysis/       frozen analysis scripts, v0.2 runner (v02_confirmatory.py) and f
                 (plot_v02.py), feature correction, reproduce_all.sh for v0.1.1
 data/           v02/: the v0.2 per-episode CSVs, hashes and collection log; v03a/, v03c_R5/:
                 the v0.3 confirmatory replicates; v03b_pilot/, v03c_pilot/: exploratory pilots;
+                v04_*: pi0.5 nominal check, pilot and confirmatory replicate R6;
                 everything else: the v0.1.1 CSVs, kept unchanged as the record behind the erratum
-results/        v02_R3/, v03a_R4/, v03c_R5/: confirmatory analysis output; v02_R2/: validation run;
-                v03b_pilot/, v03c_pilot/: pilot summaries
+results/        v02_R3/, v03a_R4/, v03c_R5/, v04_R6/: confirmatory analysis output; v02_R2/:
+                validation run; v03b_pilot/, v03c_pilot/, v04_pi05_*: nominal check and pilot summaries
 models/         frozen v0.3a monitors
 hardware/       printed rig v2: STLs + parametric CAD, BOM, build guide, Pico firmware,
                 logging + analysis (tested on a simulated rig), pre-registered protocols
@@ -263,7 +298,15 @@ python analysis/v03c_confirmatory.py data/v03c_R5
 python analysis/plot_v03c.py
 ```
 
-Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md).
+Reproducing v0.4 (a few seconds; output identical to `results/v04_R6/`):
+
+```bash
+python analysis/v04_confirmatory.py data/v04_R6
+python analysis/plot_v04.py
+```
+
+Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md); with pi0.5:
+[`sim/pi05_integration/`](sim/pi05_integration/) and [`docs/plan-v0.4.md`](docs/plan-v0.4.md).
 Building the rig: [`hardware/README.md`](hardware/README.md).
 
 ## What went wrong along the way
@@ -295,8 +338,9 @@ how it was found.
       so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
 - [x] v0.3c: backlash compensation in the transmission, confirmed on a new replicate
       ([pre-registration](docs/preregistration-v0.3c.md))
-- [ ] v0.4: does the compensation result hold for pi0.5? Pilot: yes, in all three tasks;
-      confirmation on R6 is [pre-registered](docs/preregistration-v0.4.md)
+- [x] v0.4: the compensation result holds for pi0.5, confirmed on a new replicate
+      ([pre-registration](docs/preregistration-v0.4.md))
+- [ ] A compensator that estimates b and the gap from motor-side sensing only
 - [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
 - [ ] A comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
@@ -313,7 +357,7 @@ v0.3 plan and pilots: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
   year         = {2026},
   howpublished = {\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}},
   doi          = {10.5281/zenodo.25036796},
-  note         = {Version 0.3.0}
+  note         = {Version 0.4.0}
 }
 ```
 

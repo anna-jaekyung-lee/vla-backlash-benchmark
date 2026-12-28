@@ -1,0 +1,1 @@
+rep=R6 policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket b=0.5 seed=202612286 n_episodes=200 n_envs=5 arm=none compensation=none backlash_scale=1.0 freeze=6d15e1d917e005c6298192de4156c8002e79e937

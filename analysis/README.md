@@ -26,6 +26,10 @@ identical.
 | `v03c_pilot_summary.py <root>` | exploratory summary of the v0.3c compensation pilot |
 | `v03c_confirmatory.py <root>` | pre-registered v0.3c analysis of R5 ([`../docs/preregistration-v0.3c.md`](../docs/preregistration-v0.3c.md)); expects the `sim/` files frozen in commit `8b104a4` |
 | `plot_v03c.py` | the v0.3c figure |
+| `v04_nominal_summary.py <root>` | pi0.5 nominal check without backlash |
+| `v04_pilot_summary.py <root>` | exploratory summary of the pi0.5 compensation pilot, with the plan's go/stop rules |
+| `v04_confirmatory.py <root>` | pre-registered v0.4 analysis of R6 ([`../docs/preregistration-v0.4.md`](../docs/preregistration-v0.4.md)); expects the `sim/` files frozen in commit `6d15e1d` |
+| `plot_v04.py` | the two-policy figure |
 | `v03_monitor_lib.py` | shared: model fitting, risk, tie-aware flagging |
 
 Tests: `pytest analysis/tests`.

@@ -205,6 +205,11 @@ warm-up request), and a renderer error printed at worker exit, which was checked
 episodes. Without backlash, pi0.5 reached 0.904 over the ten LIBERO-10 tasks (openpi reports 0.924
 with fixed initial states).
 
+**29. The compensator transferred to pi0.5 without retuning (v0.4, Dec 2026).**
+Gains set on a scripted motion for GR00T worked for pi0.5 in all three tasks on R6. What differed was
+the size of the loss: pi0.5 holds up better in SCENE4 and LIVING_ROOM2, so it had less to recover,
+and it was less hurt by a wrong backlash estimate. All 48 jobs finished without reruns.
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs

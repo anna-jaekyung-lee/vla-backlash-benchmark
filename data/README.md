@@ -7,6 +7,13 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v04_R6/`: pi0.5 replicate R6 (valid, confirmatory)
+
+Collected after the v0.4 pre-registration (commit `6d15e1d`), base seed 202612286, openpi commit
+`215abfb`. One directory per task and arm, as in `v03c_R5/`. About 200 episodes per file, 400 at
+b = 1e-4; 10,800 in all. Hashes: `R6_sha256.txt`. Analysis:
+`python analysis/v04_confirmatory.py data/v04_R6`.
+
 ## `v04_pi05_pilot/`: pi0.5 compensation pilot (valid, exploratory)
 
 One directory per task and mode (`none`, `gap_pd`), b = 1e-4, 0.1, 0.2, 0.3, 0.5, 100 episodes each,

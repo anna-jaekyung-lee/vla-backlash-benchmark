@@ -59,6 +59,13 @@ SCENE3. Compensation raised it in all three; at b = 1e-4 it changed nothing.
 Pre-registered in [`preregistration-v0.4.md`](preregistration-v0.4.md): replicate R6, the v0.3c
 design and tests unchanged.
 
+**Result (29 December 2026): supported in all three tasks, and the safety test passed.** 48 jobs,
+10,800 episodes, no reruns ([`results/v04_R6/summary.md`](../results/v04_R6/summary.md)). Pooled over
+b = 0.2, 0.3, 0.5: +0.342 [+0.291, +0.390], +0.162 [+0.128, +0.196] and +0.068 [+0.040, +0.098] in
+SCENE3, SCENE4 and LIVING_ROOM2, smallest in LIVING_ROOM2 as expected. At b = 1e-4: −0.008
+[−0.020, +0.003] against a margin of −0.05. Told the wrong b (±30%), the compensator still beat no
+compensation in every task.
+
 ## Later
 
 The seven other LIBERO-10 tasks for the monitor (does one work on a task it was not fit on?), and a

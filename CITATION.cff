@@ -13,8 +13,8 @@ identifiers:
     value: 10.5281/zenodo.25036796
     description: "Concept DOI: all versions, resolves to the latest"
 license: MIT
-version: "0.3.0"
-date-released: "2026-12-28"
+version: "0.4.0"
+date-released: "2026-12-29"
 keywords:
   - vision-language-action
   - robot learning

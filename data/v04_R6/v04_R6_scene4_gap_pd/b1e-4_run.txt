@@ -1,0 +1,1 @@
+rep=R6 policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it b=1e-4 seed=202612286 n_episodes=400 n_envs=5 arm=gap_pd compensation=gap_pd backlash_scale=1.0 freeze=6d15e1d917e005c6298192de4156c8002e79e937
