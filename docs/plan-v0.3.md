@@ -51,7 +51,9 @@ analysis run.
 | `smooth` | low-pass filters the arm action, e.g. factor 0.7 | fewer direction reversals at action-chunk boundaries |
 
 **Step 1, pilot (exploratory).** All three tasks, b = 0.2 and 0.3, `scale` 0.5 and
-`smooth` 0.7, 100 episodes per job: 12 jobs. Read with
+`smooth` 0.7, 100 episodes per job: 12 jobs. Base seed 202612281, monitor M_G. Each job's
+self-check first runs two episodes with every episode treated from step 20, so that a problem
+with the intervention shows up before the main run. Read with
 `python analysis/v03b_pilot_summary.py <root>`. Pick the intervention with the largest effect on
 flagged episodes that does not lower success on unflagged ones. If neither helps flagged
 episodes, record that, and go to v0.3c without a v0.3b confirmatory run.
@@ -61,10 +63,14 @@ intervention, b = 0.15, 0.2, 0.3 and 0.5, 200 episodes per level. Primary: among
 episodes, success when treated minus success when untreated, CI lower bound above 0 in at least
 2 of 3 tasks. Secondary: the three policy values above.
 
-**Cluster changes, only after R4 is collected.** Copy `sim/monitor_intervention.py` next to
-`degradation_injection.py`, and replace the v0.2 block in `rollout_policy.py` with
-[`sim/gr00t_integration/rollout_policy_patch_v03.py`](../sim/gr00t_integration/rollout_policy_patch_v03.py).
-Without `LIBERO_MONITOR_JSON` it builds the same wrapper as v0.2. Per job, set:
+**Cluster changes, after R4 (done).** From the Isaac-GR00T checkout, run
+[`sim/scripts/setup_v03b.sh`](../sim/scripts/setup_v03b.sh) with the path to a checkout of this
+repository. It copies `monitor_intervention.py` and the frozen monitors, and writes
+`gr00t/eval/rollout_policy_v03.py`: a copy of the patched `rollout_policy.py` with one import
+line changed, so that the v0.2 block builds the monitored wrapper. `rollout_policy.py` and
+`degradation_injection.py` stay as they were for v0.2 and R4. (Pasting
+[`rollout_policy_patch_v03.py`](../sim/gr00t_integration/rollout_policy_patch_v03.py) into an
+unpatched checkout does the same.) Per job, set:
 
 ```
 LIBERO_MONITOR_JSON=<repo>/models/v03_monitor_<task>.json
@@ -74,6 +80,20 @@ LIBERO_INTERVENTION_PARAM=0.5        # 0.7 for smooth
 LIBERO_TREAT_PROB=0.5
 LIBERO_TREAT_SEED=<job seed>
 ```
+
+## Scope: why three tasks, and SCENE3
+
+v0.3a's monitor worked in SCENE4 and LIVING_ROOM2 and not in SCENE3, as predicted. v0.3b keeps
+the same three tasks, because each task needs its own frozen monitor, which needs fitting data
+from that task, and changing tasks would mix two questions. Two follow-ups are planned after
+v0.3b, as v0.4:
+
+- **More tasks.** The other seven LIBERO-10 tasks, to ask how often the monitor works, and
+  whether a monitor fit on some tasks works on a task it has never seen (leave-one-task-out).
+  With three tasks, "two of three" says little about tasks in general.
+- **Why not SCENE3.** Exploratory: whether SCENE3's failures are decided later than step 200,
+  or by events that motion statistics do not capture. This needs later prefix windows in the
+  logs, which the v0.2 wrapper does not write (it logs 50, 100 and 200 steps).
 
 ## v0.3c: backlash compensation in the controller
 

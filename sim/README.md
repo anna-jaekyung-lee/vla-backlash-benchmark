@@ -28,7 +28,9 @@ python scripts/check_transmission_timing.py   # needs robosuite 1.4: calls and i
   `TransmissionEnvWrapper` that runs the frozen early-failure monitor at step 200 and applies a
   randomized intervention. `degradation_injection.py` is unchanged.
   `gr00t_integration/rollout_policy_patch_v03.py` is its patch block; without
-  `LIBERO_MONITOR_JSON` it builds the v0.2 wrapper. See [`../docs/plan-v0.3.md`](../docs/plan-v0.3.md).
+  `LIBERO_MONITOR_JSON` it builds the v0.2 wrapper. `scripts/setup_v03b.sh` prepares an
+  already patched Isaac-GR00T checkout for v0.3b without modifying its `rollout_policy.py`.
+  See [`../docs/plan-v0.3.md`](../docs/plan-v0.3.md).
 - `scripts/run_sweep.sh`, `scripts/run_causal_mediation.sh`: data collection
 
 Full walkthrough: [`../docs/reproduce.md`](../docs/reproduce.md).

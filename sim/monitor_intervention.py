@@ -192,6 +192,32 @@ class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
             self._smooth_prev = self._last_raw.copy()
 
 
+def transmission_wrapper_from_env(env, backlash_rad_fn, **kwargs):
+    """Drop-in for TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs).
+
+    With LIBERO_MONITOR_JSON unset it returns exactly TransmissionEnvWrapper(env, backlash_rad_fn,
+    **kwargs). With it set, a MonitoredTransmissionEnvWrapper configured from LIBERO_MONITOR_MODEL,
+    LIBERO_INTERVENTION, LIBERO_INTERVENTION_PARAM, LIBERO_TREAT_PROB, LIBERO_TREAT_SEED and
+    LIBERO_DECISION_STEP. sim/scripts/setup_v03b.sh uses it to make a copy of an already patched
+    rollout_policy.py by changing one import line:
+        from monitor_intervention import transmission_wrapper_from_env as TransmissionEnvWrapper
+    """
+    monitor_json = os.environ.get("LIBERO_MONITOR_JSON")
+    if not monitor_json:
+        return TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs)
+    param = os.environ.get("LIBERO_INTERVENTION_PARAM")
+    return MonitoredTransmissionEnvWrapper(
+        env, backlash_rad_fn,
+        monitor=MonitorModel.from_json(monitor_json, model=os.environ.get("LIBERO_MONITOR_MODEL", "M_G")),
+        intervention=os.environ.get("LIBERO_INTERVENTION", "none"),
+        intervention_param=None if param in (None, "") else float(param),
+        treat_prob=float(os.environ.get("LIBERO_TREAT_PROB", "0.5")),
+        treat_seed=int(os.environ.get("LIBERO_TREAT_SEED", "0")),
+        decision_step=int(os.environ.get("LIBERO_DECISION_STEP", "200")),
+        **kwargs,
+    )
+
+
 def wrap_from_env(env):
     """Wrap a LIBERO env according to environment variables (see rollout_policy_patch_v03.py).
 
@@ -204,28 +230,16 @@ def wrap_from_env(env):
     nas = os.environ.get("LIBERO_EXTRA_LOG_N_ACTION_STEPS")
     if nas is not None:
         extra["n_action_steps"] = int(nas)
-    kwargs = dict(
-        backlash_rad_fn=lambda: backlash_rad,
+    return transmission_wrapper_from_env(
+        env,
+        lambda: backlash_rad,
         diagnostic_log_path=os.environ.get("LIBERO_DIAGNOSTIC_LOG"),
         extra_log_fields=extra,
         trajectory_save_dir=os.environ.get("LIBERO_TRAJECTORY_SAVE_DIR"),
         trajectory_save_prefix=os.environ.get("LIBERO_TRAJECTORY_SAVE_PREFIX", "episode"),
     )
-    monitor_json = os.environ.get("LIBERO_MONITOR_JSON")
-    if not monitor_json:
-        return TransmissionEnvWrapper(env, **kwargs)
-    param = os.environ.get("LIBERO_INTERVENTION_PARAM")
-    return MonitoredTransmissionEnvWrapper(
-        env,
-        monitor=MonitorModel.from_json(monitor_json, model=os.environ.get("LIBERO_MONITOR_MODEL", "M_G")),
-        intervention=os.environ.get("LIBERO_INTERVENTION", "none"),
-        intervention_param=None if param in (None, "") else float(param),
-        treat_prob=float(os.environ.get("LIBERO_TREAT_PROB", "0.5")),
-        treat_seed=int(os.environ.get("LIBERO_TREAT_SEED", "0")),
-        decision_step=int(os.environ.get("LIBERO_DECISION_STEP", "200")),
-        **kwargs,
-    )
 
 
 __all__ = ["prefix_features", "MonitorModel", "MonitoredTransmissionEnvWrapper", "wrap_from_env",
+           "transmission_wrapper_from_env",
            "GENERIC", "STATE", "ContactState"]

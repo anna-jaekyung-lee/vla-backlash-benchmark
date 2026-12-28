@@ -229,3 +229,28 @@ def test_wrap_from_env(tmp_path, monkeypatch):
     monkeypatch.setenv("LIBERO_JOINT_TRANSMISSION", "0")
     e = RecordingEnv()
     assert wrap_from_env(e) is e
+
+
+def test_drop_in_replacement_keeps_v02_arguments(tmp_path, monkeypatch):
+    """rollout_policy_v03.py calls this with the v0.2 block's arguments under the old name."""
+    from monitor_intervention import transmission_wrapper_from_env as TEW
+    spec = {"task": "t", "models": {"M_G": {"features": [f"prefix200_{v}" for v in GENERIC],
+                                            "mean": [0] * 4, "std": [1] * 4, "coef": [0.2] * 4, "const": 0.0}},
+            "online": {"model": "M_GS", "risk_threshold_by_model": {"M_G": 0.35}}}
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(spec))
+    args = dict(backlash_rad_fn=lambda: 0.3, diagnostic_log_path=str(tmp_path / "d.csv"),
+                extra_log_fields={"n_action_steps": 8}, trajectory_save_dir=None, trajectory_save_prefix="ep")
+
+    monkeypatch.delenv("LIBERO_MONITOR_JSON", raising=False)
+    plain = TEW(RecordingEnv(), **args)
+    assert type(plain) is TransmissionEnvWrapper
+    assert plain.extra_log_fields == {"n_action_steps": 8} and plain.backlash_rad_fn() == 0.3
+
+    monkeypatch.setenv("LIBERO_MONITOR_JSON", str(path))
+    monkeypatch.setenv("LIBERO_INTERVENTION", "scale")
+    monkeypatch.setenv("LIBERO_INTERVENTION_PARAM", "0.5")
+    w = TEW(RecordingEnv(), **args)
+    assert isinstance(w, MonitoredTransmissionEnvWrapper)
+    assert w.extra_log_fields["n_action_steps"] == 8 and "monitor_model" in w.extra_log_fields
+    assert (w.monitor.name, w.intervention, w.intervention_param, w.backlash_rad_fn()) == ("M_G", "scale", 0.5, 0.3)
