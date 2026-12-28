@@ -1,0 +1,1 @@
+rep=pi05_nominal policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate b=0 seed=202612284 n_episodes=50 n_envs=5

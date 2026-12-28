@@ -7,6 +7,11 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v04_pi05_nominal/`: pi0.5 without backlash (valid)
+
+`task<0-9>.csv`, one file per LIBERO-10 task (name in `_run.txt`), 50 episodes each, b = 0, base seed
+202612284. Columns as in `v02/` plus `policy`. Hashes: `nominal_sha256.txt`.
+
 ## `v03c_R5/`: replicate R5 (valid, confirmatory)
 
 Collected after the v0.3c pre-registration (commit `8b104a4`), base seed 202612283. One directory

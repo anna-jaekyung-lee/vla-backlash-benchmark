@@ -1,0 +1,1 @@
+rep=pi05_nominal policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket b=0 seed=202612284 n_episodes=50 n_envs=5

@@ -1,0 +1,1 @@
+rep=pi05_nominal policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=KITCHEN_SCENE8_put_both_moka_pots_on_the_stove b=0 seed=202612284 n_episodes=50 n_envs=5

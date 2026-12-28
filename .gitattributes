@@ -4,3 +4,5 @@ data/v03a/v02_R4_*/*.csv binary
 data/v03b_pilot/v03b_pilot_*/*.csv binary
 data/v03c_pilot/v03c_pilot_*/*.csv binary
 data/v03c_R5/v03c_R5_*/*.csv binary
+data/v04_pi05_nominal/*.csv binary
+data/v04_pi05_pilot/v04_pilot_*/*.csv binary

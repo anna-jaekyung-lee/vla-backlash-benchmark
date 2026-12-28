@@ -24,11 +24,24 @@ Rule, written before the run: go on if success within 530 steps is at least 0.87
 tasks and at least 0.70 on each of the three tasks used so far. Otherwise look for an integration
 error first.
 
+**Result (28 December 2026): go on.** Mean success within 530 steps 0.904 over the ten tasks; 0.90,
+0.98 and 0.94 on SCENE3, SCENE4 and LIVING_ROOM2
+([`results/v04_pi05_nominal/summary.md`](../results/v04_pi05_nominal/summary.md)). The low task is
+KITCHEN_SCENE8 (two moka pots) at 0.44; it is not used below.
+
 ## Step 2: pilot
 
 The three v0.3 tasks, compensation off and on (told the true b), b = 1e-4, 0.1, 0.2, 0.3, 0.5, 100
 episodes per job. It checks that backlash lowers pi0.5's success at all, and gives the effect size
-for planning.
+for planning. 30 jobs, base seed 202612285. Read with `python analysis/v04_pilot_summary.py <root>`.
+
+Rules, written before the pilot:
+
+- *Is there a loss to recover?* A task counts only if, without compensation, success pooled over
+  b >= 0.2 is significantly below success at b = 1e-4. If fewer than two tasks count, pi0.5 is robust
+  to this backlash; that is the result, and there is no confirmatory run on this grid.
+- *Go on* to the confirmatory run if compensation raises success pooled over b >= 0.2 (CI lower bound
+  above 0) in at least two tasks, and at b = 1e-4, pooled over tasks, the drop is not significant.
 
 ## Step 3: confirmatory run
 

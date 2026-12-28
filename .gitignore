@@ -32,5 +32,7 @@ results/*
 !results/v03b_pilot/
 !results/v03c_pilot/
 !results/v03c_R5/
+!results/v04_pi05_nominal/
+!results/v04_pi05_pilot/
 results/v02_R*/*.csv
 results/v03a_R4/*.csv
