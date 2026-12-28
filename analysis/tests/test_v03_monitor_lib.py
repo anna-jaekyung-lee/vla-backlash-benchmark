@@ -104,3 +104,18 @@ def test_frozen_monitors_were_fit_on_the_published_v02_files():
         with open(os.path.join(ROOT, "models", f"v03_monitor_{task}.json")) as f:
             used = json.load(f)["fit_data"]["sha256"]
         assert used == {p: h for p, h in manifest.items() if p.split("/")[0].endswith(task)}
+
+
+@pytest.mark.parametrize("task", ["scene3", "scene4", "livingroom2"])
+def test_frozen_files_hold_the_motion_only_monitor(task):
+    from v03_monitor_lib import DISPLACEMENT, GENERIC_FEATURES
+    from monitor_intervention import MonitorModel
+    path = os.path.join(ROOT, "models", f"v03_monitor_{task}.json")
+    with open(path) as f:
+        spec = json.load(f)
+    assert spec["models"]["M_G"]["features"] == GENERIC_FEATURES
+    assert spec["models"]["M_D"]["features"] == [DISPLACEMENT]
+    thr = spec["online"]["risk_threshold_by_model"]
+    assert thr["M_GS"] == spec["online"]["risk_threshold"]
+    assert MonitorModel.from_json(path, "M_G").threshold == thr["M_G"]
+    assert MonitorModel.from_json(path, "M_GS").threshold == thr["M_GS"]

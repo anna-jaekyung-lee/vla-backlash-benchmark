@@ -3,12 +3,16 @@
   python analysis/v03_fit_monitor.py [data/v02] [models]
 
 For each task: builds the K = 200 analysis files with v02_prepare.py (b = 0 excluded, episodes
-still running at step 200), pools R1-R3, and fits three models (held_out_model_ladder.py specs):
-  M_GS   generic motion + transmission statistics of the first 200 steps, no backlash  (the monitor)
-  M_B    imposed backlash only (level dummies)                                         (comparator)
-  M_all  both                                                                          (secondary)
-The online risk threshold is the 80th percentile of M_GS's fitted risk on the fitting data,
-so that about 20% of episodes are flagged. Writes models/v03_monitor_<task>.json.
+still running at step 200), pools R1-R3, and fits (held_out_model_ladder.py specs):
+  M_GS   generic motion + transmission statistics of the first 200 steps, no backlash level
+  M_G    generic motion statistics only: what any robot logs (added 2026-12-28, before R4)
+  M_B    imposed backlash only (level dummies)                       (comparator)
+  M_all  M_GS + backlash                                             (secondary)
+  M_D    mean motor-link displacement only                           (secondary; a proxy for b)
+M_GS's transmission statistics include the motor-link displacement, which needs encoders on both
+sides of the gear on a real robot and tracks b almost exactly. The online risk thresholds are the
+80th percentile of each candidate monitor's fitted risk on the fitting data, so that about 20% of
+episodes are flagged. Writes models/v03_monitor_<task>.json.
 """
 import csv
 import hashlib
@@ -24,7 +28,7 @@ from sklearn.metrics import roc_auc_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from v03_monitor_lib import FEATURES, WINDOW, failure_risk, fit_logit  # noqa: E402
+from v03_monitor_lib import DISPLACEMENT, FEATURES, GENERIC_FEATURES, WINDOW, failure_risk, fit_logit  # noqa: E402
 
 TASKS = ["scene3", "scene4", "livingroom2"]
 REPS = ["R1", "R2", "R3"]
@@ -63,9 +67,11 @@ def main():
                 "M_GS": fit_logit(d, FEATURES),
                 "M_B": fit_logit(d, [], levels=levels),
                 "M_all": fit_logit(d, FEATURES, levels=levels),
+                "M_G": fit_logit(d, GENERIC_FEATURES),
+                "M_D": fit_logit(d, [DISPLACEMENT]),
             }
-            risk = failure_risk(models["M_GS"], d)
-            threshold = float(np.quantile(risk, 1 - FLAG_RATE))
+            thresholds = {m: float(np.quantile(failure_risk(models[m], d), 1 - FLAG_RATE)) for m in ("M_GS", "M_G")}
+            threshold = thresholds["M_GS"]
             fails = 1 - d["true_success"].astype(int)
             spec = {
                 "version": "v0.3a",
@@ -77,14 +83,16 @@ def main():
                              "excluded": "b = 0; episodes that ended at or before step 200",
                              "sha256": hashes},
                 "models": models,
-                "online": {"model": "M_GS", "flag_rate": FLAG_RATE, "risk_threshold": threshold},
+                "online": {"model": "M_GS", "flag_rate": FLAG_RATE, "risk_threshold": threshold,
+                           "risk_threshold_by_model": thresholds},
                 "in_sample": {m: float(roc_auc_score(fails, failure_risk(models[m], d))) for m in models},
             }
             path = os.path.join(out, f"v03_monitor_{task}.json")
             with open(path, "w") as f:
                 json.dump(spec, f, indent=1)
                 f.write("\n")
-            print(f"{task}: n = {len(d)}, threshold = {threshold:.4f}, in-sample AUROC "
+            print(f"{task}: n = {len(d)}, thresholds " + ", ".join(f"{m} {v:.4f}" for m, v in thresholds.items())
+                  + ", in-sample AUROC "
                   + ", ".join(f"{m} {v:.3f}" for m, v in spec["in_sample"].items()) + f" -> {path}")
 
 

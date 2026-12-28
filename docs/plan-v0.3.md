@@ -26,8 +26,10 @@ Cluster time: 24 jobs of about 5–15 minutes, the same as one v0.2 replicate.
 Detection is not rescue: some failures may already be irreversible at step 200 (an object
 dropped, a drawer jammed). v0.3b measures what an intervention does after the monitor decides.
 
-**Design.** `sim/monitor_intervention.py` runs the frozen monitor inside the rollout. At step
-200 it computes the episode's risk and flags it if the risk is above the frozen threshold.
+**Design.** `sim/monitor_intervention.py` runs a frozen monitor inside the rollout. By default
+it is M_G, which uses only motion statistics that any robot logs; `LIBERO_MONITOR_MODEL=M_GS`
+selects the monitor that also uses transmission statistics (see the addendum to the v0.3a
+pre-registration for why the two are kept apart). At step 200 it computes the episode's risk and flags it if the risk is above the frozen threshold.
 Separately, and without looking at the flag, it assigns the episode to treatment with
 probability 0.5. Treated episodes get the intervention for the rest of the episode. Because
 treatment is randomized inside both the flagged and the unflagged group, one collection gives:
@@ -66,6 +68,7 @@ Without `LIBERO_MONITOR_JSON` it builds the same wrapper as v0.2. Per job, set:
 
 ```
 LIBERO_MONITOR_JSON=<repo>/models/v03_monitor_<task>.json
+LIBERO_MONITOR_MODEL=M_G             # default; M_GS adds transmission statistics
 LIBERO_INTERVENTION=scale            # or smooth
 LIBERO_INTERVENTION_PARAM=0.5        # 0.7 for smooth
 LIBERO_TREAT_PROB=0.5

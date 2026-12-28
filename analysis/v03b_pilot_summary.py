@@ -96,12 +96,17 @@ def main():
         dec = d[as_bool(d["monitor_decided"]) == True].copy()  # noqa: E712
         for v in PHYS:
             dec[f"prefix200_{v}"] = dec[f"prefix200_{v}_phys"]
-        offline = failure_risk(spec["models"]["M_GS"], dec)
+        models = set(dec["monitor_model"].astype(str)) if len(dec) else {"M_G"}
+        if len(models) != 1:
+            sys.exit(f"{directory}: more than one monitor model in one directory: {models}")
+        model = models.pop()
+        offline = failure_risk(spec["models"][model], dec)
         gap = float(np.max(np.abs(offline - dec["monitor_risk"].astype(float)))) if len(dec) else 0.0
         if gap > 1e-9:
             sys.exit(f"{directory}: online and offline risk differ by up to {gap:.2e}")
         params = sorted(set(d["intervention_param"].astype(str)))
-        lines += [f"## {task}, {intervention} (param {', '.join(params)}); online = offline risk (max gap {gap:.1e})", ""]
+        lines += [f"## {task}, {intervention} (param {', '.join(params)}), monitor {model}; "
+                  f"online = offline risk (max gap {gap:.1e})", ""]
         lines += summarize(d, "all levels")
         for b, g in d.groupby("backlash_rad"):
             lines += summarize(g, f"b = {b:g}")

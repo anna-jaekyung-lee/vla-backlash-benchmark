@@ -201,8 +201,11 @@ def test_bad_settings_are_rejected():
 
 def test_wrap_from_env(tmp_path, monkeypatch):
     spec = {"task": "t", "models": {"M_GS": {"features": [f"prefix200_{v}" for v in GENERIC + STATE],
-                                             "mean": [0] * 8, "std": [1] * 8, "coef": [0.1] * 8, "const": 0.0}},
-            "online": {"model": "M_GS", "flag_rate": 0.2, "risk_threshold": 0.4}}
+                                             "mean": [0] * 8, "std": [1] * 8, "coef": [0.1] * 8, "const": 0.0},
+                                    "M_G": {"features": [f"prefix200_{v}" for v in GENERIC],
+                                            "mean": [0] * 4, "std": [1] * 4, "coef": [0.2] * 4, "const": 0.0}},
+            "online": {"model": "M_GS", "flag_rate": 0.2, "risk_threshold": 0.4,
+                       "risk_threshold_by_model": {"M_GS": 0.4, "M_G": 0.35}}}
     path = tmp_path / "m.json"
     path.write_text(json.dumps(spec))
     monkeypatch.setenv("LIBERO_JOINT_TRANSMISSION", "1")
@@ -216,7 +219,12 @@ def test_wrap_from_env(tmp_path, monkeypatch):
     monkeypatch.setenv("LIBERO_INTERVENTION_PARAM", "0.6")
     w = wrap_from_env(RecordingEnv())
     assert isinstance(w, MonitoredTransmissionEnvWrapper)
-    assert (w.intervention, w.intervention_param, w.decision_step, w.monitor.threshold) == ("smooth", 0.6, 200, 0.4)
+    assert (w.intervention, w.intervention_param, w.decision_step) == ("smooth", 0.6, 200)
+    assert (w.monitor.name, w.monitor.threshold, len(w.monitor.features)) == ("M_G", 0.35, 4)   # default: motion only
+    monkeypatch.setenv("LIBERO_MONITOR_MODEL", "M_GS")
+    w = wrap_from_env(RecordingEnv())
+    assert (w.monitor.name, w.monitor.threshold, len(w.monitor.features)) == ("M_GS", 0.4, 8)
+    monkeypatch.delenv("LIBERO_MONITOR_MODEL")
 
     monkeypatch.setenv("LIBERO_JOINT_TRANSMISSION", "0")
     e = RecordingEnv()

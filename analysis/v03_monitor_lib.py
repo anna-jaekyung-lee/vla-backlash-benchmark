@@ -17,6 +17,8 @@ from monitor_intervention import GENERIC, STATE  # noqa: E402
 
 WINDOW = 200
 FEATURES = [f"prefix{WINDOW}_{v}" for v in GENERIC + STATE]   # order as in the ladder: generic, then state
+GENERIC_FEATURES = FEATURES[:len(GENERIC)]                        # what any robot logs: actions, joints, end effector
+DISPLACEMENT = f"prefix{WINDOW}_mean_abs_relative_displacement"  # motor-link gap; tracks b almost exactly
 
 
 def fit_logit(df, features, levels=None):

@@ -9,6 +9,7 @@
 # Without LIBERO_MONITOR_JSON this builds exactly the v0.2 TransmissionEnvWrapper, with the
 # same environment variables (see rollout_policy_patch.py). With it:
 #   LIBERO_MONITOR_JSON          frozen monitor, e.g. models/v03_monitor_scene4.json
+#   LIBERO_MONITOR_MODEL         M_G (motion statistics only, default) or M_GS (+ transmission statistics)
 #   LIBERO_INTERVENTION          none | scale | smooth            (default none)
 #   LIBERO_INTERVENTION_PARAM    scale factor in (0, 1], or smoothing factor in [0, 1)
 #   LIBERO_TREAT_PROB            probability an episode is treated (default 0.5)

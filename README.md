@@ -206,8 +206,8 @@ how it was found.
 - [ ] Print and fit-check the rig; characterize real backlash (H1)
 - [ ] H3: fixed-gap reversal intervention (marker or mechanism?)
 - [x] v0.2: pre-registered simulation collections with the corrected model
-- [ ] v0.3a: early-failure monitor on the first 200 steps, confirmed on a new replicate
-      ([pre-registration](docs/preregistration-v0.3a.md))
+- [ ] v0.3a: early-failure monitors on the first 200 steps (motion only, and motion +
+      transmission state), confirmed on a new replicate ([pre-registration](docs/preregistration-v0.3a.md))
 - [ ] v0.3b: randomized intervention on flagged episodes (pilot, then pre-registration)
 - [ ] v0.3c: backlash compensation in the controller; does the drop in success move to larger b?
 

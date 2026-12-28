@@ -1,8 +1,11 @@
 """v0.3: an early-failure monitor that runs inside the rollout, and a randomized intervention.
 
-The monitor is a frozen logistic regression (written by analysis/v03_fit_monitor.py) on eight
-statistics of the first `decision_step` control steps: four generic motion statistics and four
-transmission statistics. It does not use the imposed backlash. At the decision step it computes
+The monitor is a frozen logistic regression (written by analysis/v03_fit_monitor.py) on statistics
+of the first `decision_step` control steps. Two are available in each frozen file:
+  M_G   four generic motion statistics: what any robot logs (the default here)
+  M_GS  M_G plus four transmission statistics. One of them, the mean motor-link displacement,
+        tracks the imposed backlash almost exactly and needs encoders on both sides of the gear.
+Neither takes the backlash level as an input. At the decision step the monitor computes
 the episode's failure risk and a flag (risk >= frozen threshold). Independently of the flag, the
 episode is assigned to treatment with probability `treat_prob`. Treated episodes get the
 intervention for the rest of the episode; untreated ones run unchanged. Because treatment is
@@ -32,7 +35,7 @@ GENERIC = ["mean_action_magnitude", "action_total_variation", "joint_vel_rms", "
 STATE = ["mean_abs_relative_displacement", "reversal_rate", "contact_ratio", "mean_abs_transmitted_torque"]
 INTERVENTIONS = ("none", "scale", "smooth")
 LOG_FIELDS = ["monitor_decided", "monitor_risk", "monitor_flag", "treated", "intervention",
-              "intervention_param", "decision_step", "monitor_task"]
+              "intervention_param", "decision_step", "monitor_task", "monitor_model"]
 
 
 def prefix_features(buf):
@@ -67,7 +70,7 @@ def prefix_features(buf):
 class MonitorModel:
     """Logistic model on standardized features. P(success) = sigmoid(const + sum coef * z)."""
 
-    def __init__(self, features, mean, std, coef, const, threshold=None, task=None):
+    def __init__(self, features, mean, std, coef, const, threshold=None, task=None, name=None):
         self.features = list(features)
         self.mean = np.asarray(mean, float)
         self.std = np.asarray(std, float)
@@ -75,6 +78,7 @@ class MonitorModel:
         self.const = float(const)
         self.threshold = threshold
         self.task = task
+        self.name = name
 
     @classmethod
     def from_json(cls, path, model="M_GS"):
@@ -82,9 +86,11 @@ class MonitorModel:
             spec = json.load(f)
         m = spec["models"][model]
         online = spec.get("online", {})
+        threshold = online.get("risk_threshold_by_model", {}).get(model)
+        if threshold is None and online.get("model") == model:
+            threshold = online.get("risk_threshold")
         return cls(m["features"], m["mean"], m["std"], m["coef"], m["const"],
-                   threshold=online.get("risk_threshold") if online.get("model") == model else None,
-                   task=spec.get("task"))
+                   threshold=threshold, task=spec.get("task"), name=model)
 
     def failure_risk(self, X):
         """X: dict of base feature names, or an (n, k) array in self.features order."""
@@ -143,6 +149,7 @@ class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
                 "intervention_param": "" if self.intervention_param is None else self.intervention_param,
                 "decision_step": self.decision_step,
                 "monitor_task": self.monitor.task or "",
+                "monitor_model": self.monitor.name or "",
             })
             self._n_episodes += 1
         if self._first_seed is None and kwargs.get("seed") is not None:
@@ -210,7 +217,7 @@ def wrap_from_env(env):
     param = os.environ.get("LIBERO_INTERVENTION_PARAM")
     return MonitoredTransmissionEnvWrapper(
         env,
-        monitor=MonitorModel.from_json(monitor_json),
+        monitor=MonitorModel.from_json(monitor_json, model=os.environ.get("LIBERO_MONITOR_MODEL", "M_G")),
         intervention=os.environ.get("LIBERO_INTERVENTION", "none"),
         intervention_param=None if param in (None, "") else float(param),
         treat_prob=float(os.environ.get("LIBERO_TREAT_PROB", "0.5")),
