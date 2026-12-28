@@ -7,6 +7,13 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v05_pilot/`: v0.5 sensing pilot (valid, exploratory)
+
+`v05_pilot_<policy>_<task>_<arm>/b<value>.csv`, policy `gr00t` or `pi05`, arm `none`, `exact`,
+`good`, `poor`; b = 1e-4, 0.3, 0.5; base seeds 202612291 (GR00T) and 202612292 (pi0.5). Sensing
+columns `comp_sensing`, `comp_sense_*`. Hashes: `pilot_sha256.txt`. Summary:
+`python analysis/v05_pilot_summary.py data/v05_pilot`.
+
 ## `v04_R6/`: pi0.5 replicate R6 (valid, confirmatory)
 
 Collected after the v0.4 pre-registration (commit `6d15e1d`), base seed 202612286, openpi commit

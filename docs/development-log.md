@@ -210,6 +210,13 @@ Gains set on a scripted motion for GR00T worked for pi0.5 in all three tasks on 
 the size of the loss: pi0.5 holds up better in SCENE4 and LIVING_ROOM2, so it had less to recover,
 and it was less hurt by a wrong backlash estimate. All 48 jobs finished without reruns.
 
+**30. With noisy sensors, the v0.3c law turned noise into torque (v0.5, Dec 2026).**
+Given encoder resolution, noise and latency, v0.3c's damping term acted on a differenced, noisy gap
+and added end-effector path error even at b = 1e-4 on the scripted motion. A law that damps on the
+fine motor encoder, filters the coarse link encoder heavily, and stays off within the sensors'
+resolution of the flanks removed that. In the pilot it kept the full gain for both policies. On the
+scripted motion it still adds error at b = 0.05–0.1, which the pilot did not test; R7 and R8 do.
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs

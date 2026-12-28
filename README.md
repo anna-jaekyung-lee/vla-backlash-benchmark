@@ -340,7 +340,8 @@ how it was found.
       ([pre-registration](docs/preregistration-v0.3c.md))
 - [x] v0.4: the compensation result holds for pi0.5, confirmed on a new replicate
       ([pre-registration](docs/preregistration-v0.4.md))
-- [ ] v0.5: compensation with realistic sensing, then without a link-side encoder
+- [ ] v0.5: compensation with realistic sensing (pilot: kept the gain for both policies;
+      confirmation [pre-registered](docs/preregistration-v0.5.md)), then without a link-side encoder
       ([plan](docs/plan-v0.5.md))
 - [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
 - [ ] A comparison with published failure detectors

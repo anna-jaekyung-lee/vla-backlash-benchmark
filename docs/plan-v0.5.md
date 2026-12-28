@@ -49,6 +49,23 @@ tasks, and at b = 1e-4, pooled over tasks, it does not lower success significant
 the result and rethink before any confirmatory run. `poor` and the share of `exact`'s gain that
 `good` keeps are reported either way.
 
+**Pilot result (29 December 2026): go on.** 72 jobs, 7,344 episodes, all self-checks passed
+([`results/v05_pilot/summary.md`](../results/v05_pilot/summary.md)). Gain over no compensation,
+pooled over b = 0.3 and 0.5:
+
+| | GR00T: SCENE3 | SCENE4 | LIVING_ROOM2 | pi0.5: SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|---|---|---|
+| `exact` | +0.24 | +0.46 | +0.23 | +0.41 | +0.18 | +0.09 |
+| `good` | +0.28 | +0.41 | +0.29 | +0.41 | +0.21 | +0.10 |
+| `poor` | +0.21 | +0.48 | +0.25 | +0.33 | +0.23 | +0.08 |
+
+Realistic sensing kept the gain: `good` 0.89–1.28 of `exact`'s. At b = 1e-4 no arm changed success
+significantly, except `exact` with pi0.5 (−0.027 [−0.055, −0.002]); R6 had already tested that arm
+with three times as many episodes and found −0.008. The pilot did not include b = 0.05–0.1, where
+the scripted motion showed the sensors adding error; the confirmatory run adds b = 0.1. Step 3 is
+pre-registered in [`preregistration-v0.5.md`](preregistration-v0.5.md), before step 2: the sensing
+result can be confirmed now, and step 2 needs design work.
+
 ## Step 2: without a link-side encoder
 
 Many joints have one encoder, on the motor. Then the gap cannot be measured, only predicted: b is
@@ -56,6 +73,7 @@ identified once, by moving the motor slowly back and forth and detecting where i
 (from motor velocity and current), and the gap is tracked with a model between reversals. Designed
 after step 1, on the scripted motion first, with its own pilot.
 
-## Step 3: confirmatory run
+## Step 3: confirmatory run (realistic sensing)
 
-Pre-registered after the pilots, on new replicates for both policies.
+Replicates R7 (GR00T) and R8 (pi0.5), in [`preregistration-v0.5.md`](preregistration-v0.5.md).
+Step 2 gets its own pilot and confirmatory run.
