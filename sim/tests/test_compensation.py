@@ -158,3 +158,39 @@ def test_factory(monkeypatch, tmp_path):
     monkeypatch.setenv("LIBERO_MONITOR_JSON", str(spec))
     with pytest.raises(ValueError):
         TEW(GymLike(FakeMujocoEnv(_torque)), **args)
+
+
+def test_backlash_scale_changes_the_target_not_the_contact():
+    b, q = 0.4, np.zeros(1)
+    out = {}
+    for scale in (0.7, 1.0, 1.3):
+        cfg = CompensationConfig(damping=0.0, max_torque=1e9, backlash_scale=scale)
+        a = CompensatedTransmissionAdapter(1, compensation=cfg)
+        a.reset(link_pos=q)
+        _, d = a.step(np.array([5.0]), q, np.zeros(1), b, DT, 1)
+        out[scale] = d["comp_torque"][0]
+        assert out[scale] == pytest.approx(cfg.stiffness * scale * b / 2)
+        a.reset(link_pos=q)
+        a.motor_pos = q + 0.9 * b / 2                # inside the true gap whatever b is assumed
+        _, d = a.step(np.array([5.0]), q, np.zeros(1), b, DT, 1)
+        assert d["contact_state"][0] == ContactState.FREE
+    with pytest.raises(ValueError):
+        CompensationConfig(backlash_scale=0.0)
+
+
+def test_backlash_scale_from_env(monkeypatch):
+    from monitor_intervention import transmission_wrapper_from_env as TEW
+    monkeypatch.delenv("LIBERO_MONITOR_JSON", raising=False)
+    monkeypatch.setenv("LIBERO_COMPENSATION", "gap_pd")
+    monkeypatch.setenv("LIBERO_COMP_BACKLASH_SCALE", "0.7")
+    w = TEW(GymLike(FakeMujocoEnv(_torque)), lambda: 0.2)
+    assert w.compensation.backlash_scale == 0.7
+
+
+@pytest.mark.parametrize("scale", [0.7, 1.3])
+@pytest.mark.parametrize("b", [0.2, 0.5])
+def test_wrong_backlash_estimate_does_not_trap_the_motor_in_the_gap(b, scale):
+    off = _crossing_time(JointTorqueTransmissionAdapter(1), b, tau=2.0)
+    cfg = CompensationConfig(backlash_scale=scale)
+    on = _crossing_time(CompensatedTransmissionAdapter(1, compensation=cfg), b, tau=2.0)
+    assert on < off, (on, off)

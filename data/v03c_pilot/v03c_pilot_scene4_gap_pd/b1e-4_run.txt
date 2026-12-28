@@ -1,0 +1,1 @@
+rep=pilot_v03c task=KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it taskkey=scene4 b=1e-4 seed=202612282 n_episodes=100 n_envs=5 compensation=gap_pd

@@ -30,5 +30,7 @@ results/*
 !results/v02_R3/
 !results/v03a_R4/
 !results/v03b_pilot/
+!results/v03c_pilot/
+!results/v03c_R5/
 results/v02_R*/*.csv
 results/v03a_R4/*.csv

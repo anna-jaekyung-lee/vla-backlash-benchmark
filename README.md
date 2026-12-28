@@ -250,7 +250,8 @@ how it was found.
 - [x] v0.3b pilot: randomized intervention on flagged episodes; neither intervention helped,
       so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
 - [ ] v0.3c: backlash compensation in the transmission; does the drop in success move to larger b?
-      (compensator and gains ready; pilot next)
+      Helped in all three tasks in a pilot; confirmation on R5 is
+      [pre-registered](docs/preregistration-v0.3c.md)
 
 Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces

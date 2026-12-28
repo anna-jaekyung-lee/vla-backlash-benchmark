@@ -7,6 +7,12 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v03c_pilot/`: v0.3c compensation pilot (valid, exploratory)
+
+One directory per task and mode (`none`, `gap_pd`), b = 1e-4, 0.1, 0.2, 0.3, 0.5, base seed
+202612282. Columns as in `v02/` plus `compensation`, `comp_*`. Hashes: `pilot_sha256.txt`.
+Summary: `python analysis/v03c_pilot_summary.py data/v03c_pilot`.
+
 ## `v03b_pilot/`: v0.3b intervention pilot (valid, exploratory)
 
 One directory per task and intervention (`scale` 0.5, `smooth` 0.7), b = 0.2 and 0.3, base seed

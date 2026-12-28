@@ -1,0 +1,1 @@
+rep=pilot_v03c task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=1e-4 seed=202612282 n_episodes=100 n_envs=5 compensation=none

@@ -1,0 +1,1 @@
+rep=pilot_v03c task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket taskkey=livingroom2 b=1e-4 seed=202612282 n_episodes=100 n_envs=5 compensation=gap_pd

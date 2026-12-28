@@ -34,7 +34,7 @@ from degradation_injection import (ContactState, JointTorqueTransmissionAdapter,
 
 MODES = ("none", "gap_pd")
 LOG_FIELDS = ["compensation", "comp_stiffness", "comp_damping", "comp_max_torque",
-              "comp_mean_abs_torque", "comp_active_frac"]
+              "comp_backlash_scale", "comp_mean_abs_torque", "comp_active_frac"]
 
 
 @dataclass
@@ -44,12 +44,15 @@ class CompensationConfig:
     damping: float = 60.0         # Nm s/rad
     max_torque: float = 50.0      # Nm, cap on the added torque
     torque_deadband: float = 1.0  # Nm: below this |tau_cmd| there is no side to close towards
+    backlash_scale: float = 1.0   # b assumed by the compensator / true b (0.7 or 1.3 = 30% error)
 
     def __post_init__(self):
         if self.mode not in MODES:
             raise ValueError(f"compensation mode must be one of {MODES}, got {self.mode!r}")
         if min(self.stiffness, self.damping, self.max_torque, self.torque_deadband) < 0:
             raise ValueError("compensation gains and limits must be >= 0")
+        if self.backlash_scale <= 0:
+            raise ValueError("backlash_scale must be > 0")
 
 
 class CompensatedTransmissionAdapter(JointTorqueTransmissionAdapter):
@@ -78,6 +81,7 @@ class CompensatedTransmissionAdapter(JointTorqueTransmissionAdapter):
             return tau, diag
 
         cfg, comp = self.cfg, self.comp
+        half_assumed = comp.backlash_scale * half     # the compensator's belief; contact uses the true half
         side = np.where(np.abs(tau_cmd) > comp.torque_deadband, np.sign(tau_cmd), 0.0)
         sub_dt = dt / n_substeps
         tau_transmitted = np.zeros_like(tau_cmd)
@@ -102,8 +106,12 @@ class CompensatedTransmissionAdapter(JointTorqueTransmissionAdapter):
             tau_this_step[is_pos] = np.maximum(0.0, tau_pos_flank[is_pos])
             tau_this_step[is_neg] = np.minimum(0.0, tau_neg_flank[is_neg])
 
-            on = (self.contact_state == ContactState.FREE) & (side != 0)
-            tau_comp = np.where(on, comp.stiffness * (side * half - delta) - comp.damping * rel_vel, 0.0)
+            # Off once the motor has passed the assumed flank: otherwise a compensator that
+            # underestimates b holds the motor inside the gap and the joint transmits nothing.
+            # With the true b this never applies (past the flank the joint is in contact).
+            on = ((self.contact_state == ContactState.FREE) & (side != 0)
+                  & (side * delta < half_assumed))
+            tau_comp = np.where(on, comp.stiffness * (side * half_assumed - delta) - comp.damping * rel_vel, 0.0)
             tau_comp = np.clip(tau_comp, -comp.max_torque, comp.max_torque)
             active += int(on.sum())
 
@@ -150,7 +158,7 @@ class CompensatedTransmissionEnvWrapper(TransmissionEnvWrapper):
             c = self.compensation
             self.extra_log_fields.update({
                 "compensation": c.mode, "comp_stiffness": c.stiffness, "comp_damping": c.damping,
-                "comp_max_torque": c.max_torque,
+                "comp_max_torque": c.max_torque, "comp_backlash_scale": c.backlash_scale,
                 "comp_mean_abs_torque": float(np.mean([np.mean(np.abs(d.get("comp_torque", 0.0))) for d in buf])),
                 "comp_active_frac": float(np.mean([d.get("comp_active_frac", 0.0) for d in buf])),
             })

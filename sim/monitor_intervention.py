@@ -220,7 +220,8 @@ def transmission_wrapper_from_env(env, backlash_rad_fn, **kwargs):
     MonitoredTransmissionEnvWrapper configured from LIBERO_MONITOR_MODEL, LIBERO_INTERVENTION,
     LIBERO_INTERVENTION_PARAM, LIBERO_TREAT_PROB, LIBERO_TREAT_SEED and LIBERO_DECISION_STEP. With
     LIBERO_COMPENSATION (none or gap_pd; v0.3c), a CompensatedTransmissionEnvWrapper, gains from
-    LIBERO_COMP_STIFFNESS, LIBERO_COMP_DAMPING, LIBERO_COMP_MAX_TORQUE and LIBERO_COMP_DEADBAND
+    LIBERO_COMP_STIFFNESS, LIBERO_COMP_DAMPING, LIBERO_COMP_MAX_TORQUE, LIBERO_COMP_DEADBAND
+    and LIBERO_COMP_BACKLASH_SCALE
     (defaults in sim/compensation.py). `none` runs the v0.2 physics through the same code path. sim/scripts/setup_v03b.sh uses it to make a copy of an already patched
     rollout_policy.py by changing one import line:
         from monitor_intervention import transmission_wrapper_from_env as TransmissionEnvWrapper
@@ -241,7 +242,8 @@ def transmission_wrapper_from_env(env, backlash_rad_fn, **kwargs):
                                  stiffness=num("LIBERO_COMP_STIFFNESS", default.stiffness),
                                  damping=num("LIBERO_COMP_DAMPING", default.damping),
                                  max_torque=num("LIBERO_COMP_MAX_TORQUE", default.max_torque),
-                                 torque_deadband=num("LIBERO_COMP_DEADBAND", default.torque_deadband))
+                                 torque_deadband=num("LIBERO_COMP_DEADBAND", default.torque_deadband),
+                                 backlash_scale=num("LIBERO_COMP_BACKLASH_SCALE", default.backlash_scale))
         return CompensatedTransmissionEnvWrapper(env, backlash_rad_fn, compensation=cfg, **kwargs)
     if not monitor_json:
         return TransmissionEnvWrapper(env, backlash_rad_fn, **kwargs)

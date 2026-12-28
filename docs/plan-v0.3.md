@@ -162,6 +162,19 @@ confirmatory run on a new replicate (b = 0.1, 0.2, 0.3, 0.5; 200 episodes per le
 pooled success difference over b ≥ 0.2, CI lower bound above 0 in at least 2 of 3 tasks).
 Otherwise the result is recorded and v0.3 closes with the monitor (v0.3a) as its main result.
 
+**Pilot result (28 December 2026): compensation helped in all three tasks.** 30 jobs, 3,117
+episodes ([`results/v03c_pilot/summary.md`](../results/v03c_pilot/summary.md)). Success pooled
+over b ≥ 0.2, without → with compensation:
+
+| Task | Off | Compensated | Difference [95% CI] |
+|---|---|---|---|
+| SCENE3 | 0.57 | 0.80 | +0.23 [+0.16, +0.30] |
+| SCENE4 | 0.56 | 0.88 | +0.33 [+0.26, +0.39] |
+| LIVING_ROOM2 | 0.62 | 0.74 | +0.12 [+0.05, +0.19] |
+
+At b = 1e-4 no task changed significantly (−0.04, −0.02, +0.02). The confirmatory run is
+pre-registered in [`preregistration-v0.3c.md`](preregistration-v0.3c.md).
+
 ## Hardware (in parallel)
 
 H1, characterizing the real servos' backlash on the printed rig, continues independently. Its
@@ -175,5 +188,5 @@ measured b range tells us which simulated levels are realistic for an XL330-clas
 | R4 collection + analysis | v0.2 cluster files | done |
 | v0.3b pilot | v0.3 setup on the cluster | done |
 | v0.3b pilot record | pilot result | done |
-| v0.3c pilot | compensation on the cluster | about 1 day |
-| v0.3c pre-registration + new replicate | pilot result, if the rule above is met | 1–2 days |
+| v0.3c pilot | compensation on the cluster | done |
+| v0.3c R5 collection + analysis | pre-registration push | about 1 day |
