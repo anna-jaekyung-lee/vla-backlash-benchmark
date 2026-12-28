@@ -18,8 +18,10 @@ TransmissionEnvWrapper, and the online features are recomputed here from the sam
 buffer. sim/tests/test_monitor_intervention.py checks that they equal the prefix columns the base
 wrapper logs, so every logged episode can be re-scored offline and compared with `monitor_risk`.
 
-Interventions (applied to the 6 arm dimensions of the OSC action; the gripper dimension is left
-as is):
+Interventions are applied to the action the robot's controller receives (robosuite
+`robot.control`), after the environment has turned the policy's action into the 7-dimensional OSC
+command: 6 arm dimensions, then the gripper. The policy-facing action can be any type (GR00T's
+LIBERO env takes a dict); it is passed through untouched. Only the arm dimensions are changed:
   none     monitor and randomization only, actions unchanged
   scale    a[:6] *= param                       (slow down; param in (0, 1])
   smooth   y = param * y_prev + (1 - param) * a[:6]   (low-pass; param in [0, 1))
@@ -137,6 +139,7 @@ class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
         self._active = False
         self._last_raw = None
         self._smooth_prev = None
+        self._current_out = None
 
     def reset(self, **kwargs):
         if self._episode_diag_buffer:          # the base class flushes the finished episode now
@@ -158,24 +161,41 @@ class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
         self._new_episode_state()
         return result
 
-    def _transform(self, action):
-        a = np.array(action, dtype=np.float64, copy=True)
-        if a.ndim != 1 or a.shape[0] < 7:
-            raise ValueError(f"expected a flat OSC action with >= 7 dims, got shape {a.shape}")
-        if self.intervention == "scale":
-            a[:6] *= self.intervention_param
-        elif self.intervention == "smooth":
-            y = self.intervention_param * self._smooth_prev + (1 - self.intervention_param) * a[:6]
-            self._smooth_prev = y
-            a[:6] = y
-        return a
+    def _attach_to_current_robot(self):
+        """Attach the transmission model (base class), then hook the controller input.
+
+        robosuite calls robot.control() once per physics step with the same action, and with
+        policy_step=True on the first of them. The intervention is computed once per env.step()
+        (on that first call) and reused for the other physics steps, so the smoothing filter
+        advances once per control step."""
+        super()._attach_to_current_robot()
+        robot = self.env.unwrapped._env.robots[0]
+        inner = robot.control
+
+        def control_with_intervention(action, policy_step=False):
+            if policy_step:
+                raw = np.array(action, dtype=np.float64, copy=True)
+                if raw.ndim != 1 or raw.shape[0] < 7:
+                    raise ValueError(f"expected a 7-dim OSC controller action, got shape {raw.shape}")
+                self._current_out = None
+                if self._active:
+                    out = raw.copy()
+                    if self.intervention == "scale":
+                        out[:6] *= self.intervention_param
+                    elif self.intervention == "smooth":
+                        p = self.intervention_param
+                        self._smooth_prev = p * self._smooth_prev + (1 - p) * raw[:6]
+                        out[:6] = self._smooth_prev
+                    self._current_out = out
+                self._last_raw = raw[:6].copy()
+            if self._current_out is not None:
+                action = self._current_out
+            return inner(action, policy_step=policy_step)
+
+        robot.control = control_with_intervention
 
     def step(self, action):
-        raw = np.asarray(action, dtype=np.float64)
-        out = self._transform(action) if self._active else action
-        if raw.ndim == 1 and raw.shape[0] >= 6:
-            self._last_raw = raw[:6].copy()
-        result = super().step(out)
+        result = super().step(action)
         if not self._decided and len(self._episode_diag_buffer) >= self.decision_step:
             self._decide()
         return result

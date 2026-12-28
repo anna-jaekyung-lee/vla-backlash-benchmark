@@ -137,6 +137,11 @@ def test_treatment_is_reproducible_and_drawn_without_the_flag(tmp_path):
     assert 5 < t1.count("True") < 35
 
 
+def _robot_actions(w):
+    """The action the controller received at each control step (recorded by the adapter)."""
+    return [d["action"] for d in w._episode_diag_buffer]
+
+
 def test_scale_applies_only_after_decision_and_spares_gripper():
     K = 10
     env = RecordingEnv()
@@ -145,11 +150,13 @@ def test_scale_applies_only_after_decision_and_spares_gripper():
     w.reset(seed=0)
     for t in range(K + 5):
         w.step(_action(t))
-    for t, a in enumerate(env.seen):
+    for t, a in enumerate(_robot_actions(w)):
         expect = _action(t)
         if t >= K:
             expect[:6] *= 0.5
         np.testing.assert_allclose(a, expect)
+    for t, a in enumerate(env.seen):           # the env-facing action is never modified
+        np.testing.assert_allclose(a, _action(t))
 
 
 def test_untreated_episodes_are_untouched():
@@ -159,7 +166,7 @@ def test_untreated_episodes_are_untouched():
     w.reset(seed=0)
     for t in range(20):
         w.step(_action(t))
-    for t, a in enumerate(env.seen):
+    for t, a in enumerate(_robot_actions(w)):
         np.testing.assert_allclose(a, _action(t))
 
 
@@ -171,11 +178,70 @@ def test_smooth_is_a_low_pass_started_from_the_last_raw_action():
     w.reset(seed=0)
     for t in range(K + 4):
         w.step(_action(t))
+    acts = _robot_actions(w)
     y = _action(K - 1)[:6]
     for t in range(K, K + 4):
         y = beta * y + (1 - beta) * _action(t)[:6]
-        np.testing.assert_allclose(env.seen[t][:6], y)
-        assert env.seen[t][6] == _action(t)[6]
+        np.testing.assert_allclose(acts[t][:6], y)
+        assert acts[t][6] == _action(t)[6]
+
+
+class DictActionEnv(RecordingEnv):
+    """Like GR00T's LIBERO env: takes a dict and hands the controller a flat array."""
+
+    def step(self, action):
+        assert isinstance(action, dict)
+        return super().step(action["action"])
+
+
+@pytest.mark.parametrize("intervention,param", [("scale", 0.5), ("smooth", 0.7)])
+def test_dict_actions_pass_through_and_the_controller_input_is_changed(tmp_path, intervention, param):
+    K = 8
+    log = tmp_path / "d.csv"
+    env = DictActionEnv()
+    w = MonitoredTransmissionEnvWrapper(env, lambda: 0.05, monitor=_monitor(50), decision_step=K,
+                                        treat_prob=1.0, intervention=intervention, intervention_param=param,
+                                        diagnostic_log_path=str(log))
+    w.reset(seed=0)
+    for t in range(K + 6):
+        w.step({"action": _action(t)})
+    acts = _robot_actions(w)
+    np.testing.assert_allclose(acts[K - 1], _action(K - 1))
+    assert not np.allclose(acts[K + 3][:6], _action(K + 3)[:6])
+    np.testing.assert_allclose([a[6] for a in acts], [_action(t)[6] for t in range(K + 6)])
+    w.reset()
+    r = _rows(log)[0]
+    assert (r["treated"], r["intervention"]) == ("True", intervention)
+
+
+def test_physics_substeps_get_the_same_intervened_action():
+    """robosuite calls control() 25 times per env.step(); smoothing must advance once per env.step()."""
+    K, beta, n_after = 4, 0.7, 3
+    env = RecordingEnv()
+    w = MonitoredTransmissionEnvWrapper(env, lambda: 0.05, monitor=_monitor(50), decision_step=K,
+                                        treat_prob=1.0, intervention="smooth", intervention_param=beta)
+    w.reset(seed=0)
+    robot = env._inner.robots[0]
+    seen, torque = [], robot.torque_fn
+
+    def spy(k, action):                      # innermost: what the robot itself is commanded
+        seen.append(np.array(action, dtype=float))
+        return torque(k, action)
+
+    robot.torque_fn = spy
+    for t in range(K + n_after):
+        w.step(_action(t))
+    per_step = 25
+    assert len(seen) == per_step * (K + n_after)
+    y = _action(K - 1)[:6]
+    for t in range(K + n_after):
+        block = seen[t * per_step:(t + 1) * per_step]
+        assert all(np.allclose(a, block[0]) for a in block)
+        if t >= K:
+            y = beta * y + (1 - beta) * _action(t)[:6]
+            np.testing.assert_allclose(block[0][:6], y)
+        else:
+            np.testing.assert_allclose(block[0], _action(t))
 
 
 def test_episode_shorter_than_decision_step_is_logged_undecided(tmp_path):

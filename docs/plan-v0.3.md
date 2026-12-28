@@ -43,7 +43,8 @@ Every row logs the online risk, and the analysis re-scores it from the logged pr
 The two must agree; this is checked in the tests (fake env and real robosuite) and in every
 analysis run.
 
-**Interventions** (arm dimensions of the action only; the gripper is untouched):
+**Interventions**, applied to the arm part of the command the robot's controller receives
+(after the environment has converted the policy's action; the gripper is untouched):
 
 | Name | What it does | Rationale |
 |---|---|---|

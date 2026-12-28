@@ -2,7 +2,7 @@
 
 Checks that the risk computed online at the decision step equals the risk recomputed offline
 from the prefix columns the base wrapper logs, and that the scale intervention reaches the
-robot's controller only after the decision step.
+robot's controller only after the decision step while the env-facing action is left untouched.
 """
 import csv
 
@@ -63,6 +63,7 @@ def test_online_risk_matches_logged_prefix_columns_in_robosuite(tmp_path):
         w.reset()
         for t in range(K + 10):
             w.step(_action(t))
+        robot_actions = [d["action"] for d in w._episode_diag_buffer]
         w.reset()
     finally:
         env.close()
@@ -76,8 +77,10 @@ def test_online_risk_matches_logged_prefix_columns_in_robosuite(tmp_path):
     assert offline["ee_path_length"] > 0
     assert float(row["monitor_risk"]) == pytest.approx(float(_monitor().failure_risk(offline)[0]), abs=1e-12)
     assert row["treated"] == "True"
-    for t, a in enumerate(gl.seen[: K + 10]):
+    for t, a in enumerate(robot_actions):              # what the controller received
         expect = _action(t)
         if t >= K:
             expect[:6] *= 0.5
         np.testing.assert_allclose(a, expect)
+    for t, a in enumerate(gl.seen[: K + 10]):          # the env-facing action is untouched
+        np.testing.assert_allclose(a, _action(t))
