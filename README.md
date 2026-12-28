@@ -6,7 +6,7 @@ A joint-torque backlash model for LIBERO/robosuite with per-episode
 diagnostics, a frozen statistical pipeline, and a printed single-joint rig for
 measuring backlash on real servos.
 
-**Status:** v0.2 · pre-registered simulation results · hardware rig build in progress
+**Status:** v0.2 and v0.3a · pre-registered simulation results · hardware rig build in progress
 
 > **v0.2 replaces the v0.1.1 simulation results.** Two errors affected the
 > v0.1.1 data. The transmission model integrated its motor 25× faster than real
@@ -101,6 +101,37 @@ Validation run (fit R1, test R2): [`results/v02_R2/summary.md`](results/v02_R2/s
 | Nothing beats the severity label with 50 steps; the advantage appears later. | Similar, and exploratory: small or none at 50 steps, larger by 200. |
 | The advantage holds across two checkpoints and on backlash levels held out of fitting. | Not repeated in v0.2. No claim. |
 
+## Results (v0.3a): an early-failure monitor
+
+Can the first 200 steps be used to flag episodes that are going to fail? Monitors were fit on
+all v0.2 data (R1–R3) and frozen. A new replicate, R4 (2,496 episodes; 2,138 with b > 0 still running at step 200), was then collected and
+analyzed once ([pre-registration and addendum](docs/preregistration-v0.3a.md)). Each monitor
+flags the 20% of episodes with the highest predicted risk at step 200. The table gives the share
+of failures it catches.
+
+| R4, flag 20% at step 200 | SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|
+| Random | 0.20 | 0.20 | 0.20 |
+| Imposed backlash level (M_B) | 0.30 | 0.54 | 0.55 |
+| **Motion statistics only (M_G, H2)** | 0.33 | **0.81** | **0.71** |
+| Motion + transmission statistics (M_GS, H1) | 0.34 | 0.81 | 0.73 |
+| Motor–link displacement only (M_D) | 0.29 | 0.56 | 0.48 |
+
+- **A monitor built from data any robot logs works in two of three tasks** (H2, supported).
+  Using only action magnitude and smoothness, joint speed and end-effector speed, it catches
+  0.81 and 0.71 of failures, against 0.54 and 0.55 when flagging by the imposed backlash
+  (differences +0.27 [+0.19, +0.34] and +0.16 [+0.08, +0.23]). It also ranks failures inside a
+  single backlash level (within-level AUROC 0.84 and 0.77). In SCENE3 it does no better than
+  the backlash level, as predicted.
+- **Transmission statistics add little** (H1, supported in the same two tasks). The one that
+  matters, the motor–link displacement, is almost the backlash value itself: on its own it does
+  about as well as the backlash level. On a real robot it would also need encoders on both sides
+  of the gear.
+- **The frozen threshold transfers.** Set on R1–R3 to flag 20%, it flagged 18–21% of R4.
+
+Detecting a failure is not preventing it. Whether acting on the flag rescues episodes is v0.3b
+([plan](docs/plan-v0.3.md)). All numbers: [`results/v03a_R4/summary.md`](results/v03a_R4/summary.md).
+
 ## How backlash is simulated
 
 ![architecture](docs/figures/architecture.png)
@@ -180,6 +211,12 @@ python analysis/v02_confirmatory.py data/v02 --fit R1 --test R3
 python analysis/plot_v02.py
 ```
 
+Reproducing v0.3a (a few seconds; output identical to `results/v03a_R4/`):
+
+```bash
+python analysis/v03a_confirmatory.py data/v03a
+```
+
 Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md).
 Building the rig: [`hardware/README.md`](hardware/README.md).
 
@@ -206,7 +243,7 @@ how it was found.
 - [ ] Print and fit-check the rig; characterize real backlash (H1)
 - [ ] H3: fixed-gap reversal intervention (marker or mechanism?)
 - [x] v0.2: pre-registered simulation collections with the corrected model
-- [ ] v0.3a: early-failure monitors on the first 200 steps (motion only, and motion +
+- [x] v0.3a: early-failure monitors on the first 200 steps (motion only, and motion +
       transmission state), confirmed on a new replicate ([pre-registration](docs/preregistration-v0.3a.md))
 - [ ] v0.3b: randomized intervention on flagged episodes (pilot, then pre-registration)
 - [ ] v0.3c: backlash compensation in the controller; does the drop in success move to larger b?

@@ -1,0 +1,1 @@
+rep=R4 task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket b=0.15 seed=202612234 n_episodes=100 n_envs=5 freeze=3d7dcc2ec25fd332c6dc933ae1a52a2fa5cd8f6a

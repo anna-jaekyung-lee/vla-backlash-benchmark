@@ -7,6 +7,14 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v03a/`: replicate R4 (valid)
+
+Collected for v0.3a after its pre-registration (commit `3d7dcc2`), with the same simulation
+code, tasks, levels and episode counts as v0.2 and base seed 202612234. Same layout and columns
+as `v02/`. For each file, `_code.sha256` holds the code hashes and `_run.txt` the replicate,
+seed and freeze commit (node names and job IDs removed); `analysis/v03a_confirmatory.py`
+checks both. Hashes: `R4_sha256.txt`.
+
 ## `v02/`: the v0.2 collections (valid)
 
 The banner above does not apply here. These files were collected with the
