@@ -197,6 +197,14 @@ On R5 it raised success under large backlash in all three tasks, SCENE3 included
 monitor had not worked. The gain shrinks a lot when b is wrong by 30%, so on hardware the limit is
 likely to be how well b can be identified. All 48 jobs finished without reruns.
 
+**28. pi0.5 runs through the same environment and backlash model (v0.4, Dec 2026).**
+openpi's LIBERO example builds its own environment; we kept Isaac-GR00T's instead, so that only the
+policy changes, and wrote a client for it. Two problems were found before any data: websockets 15
+drops the connection while the openpi server compiles its first inference (pinned 14.2, plus a
+warm-up request), and a renderer error printed at worker exit, which was checked to lose no
+episodes. Without backlash, pi0.5 reached 0.904 over the ten LIBERO-10 tasks (openpi reports 0.924
+with fixed initial states).
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs

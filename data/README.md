@@ -7,6 +7,12 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v04_pi05_pilot/`: pi0.5 compensation pilot (valid, exploratory)
+
+One directory per task and mode (`none`, `gap_pd`), b = 1e-4, 0.1, 0.2, 0.3, 0.5, 100 episodes each,
+base seed 202612285. Hashes: `pilot_sha256.txt`. Summary:
+`python analysis/v04_pilot_summary.py data/v04_pi05_pilot`.
+
 ## `v04_pi05_nominal/`: pi0.5 without backlash (valid)
 
 `task<0-9>.csv`, one file per LIBERO-10 task (name in `_run.txt`), 50 episodes each, b = 0, base seed

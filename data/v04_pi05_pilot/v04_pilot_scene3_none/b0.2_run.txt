@@ -1,0 +1,1 @@
+rep=pi05_pilot policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it b=0.2 seed=202612285 n_episodes=100 n_envs=5 compensation=none

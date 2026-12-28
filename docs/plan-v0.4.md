@@ -43,9 +43,21 @@ Rules, written before the pilot:
 - *Go on* to the confirmatory run if compensation raises success pooled over b >= 0.2 (CI lower bound
   above 0) in at least two tasks, and at b = 1e-4, pooled over tasks, the drop is not significant.
 
+**Result (28 December 2026): go on.** 30 jobs, 3,000 episodes
+([`results/v04_pi05_pilot/summary.md`](../results/v04_pi05_pilot/summary.md)). Without compensation,
+backlash lowered success pooled over b >= 0.2 in all three tasks, though less than for GR00T outside
+SCENE3. Compensation raised it in all three; at b = 1e-4 it changed nothing.
+
+| Task | Loss without compensation (b >= 0.2 vs 1e-4) | Gain from compensation (b >= 0.2) |
+|---|---|---|
+| SCENE3 | −0.490 [−0.548, −0.415] | +0.357 [+0.284, +0.424] |
+| SCENE4 | −0.123 [−0.175, −0.054] | +0.127 [+0.080, +0.175] |
+| LIVING_ROOM2 | −0.077 [−0.121, −0.014] | +0.063 [+0.021, +0.107] |
+
 ## Step 3: confirmatory run
 
-Pre-registered after the pilot, on a new replicate, with the v0.3c primary and safety tests.
+Pre-registered in [`preregistration-v0.4.md`](preregistration-v0.4.md): replicate R6, the v0.3c
+design and tests unchanged.
 
 ## Later
 
