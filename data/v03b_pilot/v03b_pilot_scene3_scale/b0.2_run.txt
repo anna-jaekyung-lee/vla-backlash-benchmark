@@ -1,0 +1,1 @@
+rep=pilot task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=0.2 seed=202612281 n_episodes=100 n_envs=5 intervention=scale param=0.5 monitor_model=M_G treat_prob=0.5

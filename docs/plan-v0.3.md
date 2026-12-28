@@ -59,7 +59,36 @@ with the intervention shows up before the main run. Read with
 flagged episodes that does not lower success on unflagged ones. If neither helps flagged
 episodes, record that, and go to v0.3c without a v0.3b confirmatory run.
 
-**Step 2, confirmatory (pre-registered after the pilot).** New replicate R5, the chosen
+**Pilot result (28 December 2026): neither intervention helped.** 12 jobs, 1,247 episodes, all
+self-checks passed, and the online risk equalled the offline re-scoring in every file
+([`results/v03b_pilot/summary.md`](../results/v03b_pilot/summary.md), data in
+[`data/v03b_pilot/`](../data/v03b_pilot/)). Effect of the intervention on flagged episodes
+(treated − untreated success, b = 0.2 and 0.3 pooled, 95% CI):
+
+| Task | `scale` 0.5 | `smooth` 0.7 |
+|---|---|---|
+| SCENE3 | −0.08 [−0.30, +0.16] | −0.34 [−0.53, −0.08] |
+| SCENE4 | +0.15 [−0.05, +0.35] | −0.04 [−0.21, +0.17] |
+| LIVING_ROOM2 | −0.10 [−0.31, +0.12] | −0.07 [−0.29, +0.15] |
+
+On unflagged episodes the interventions lowered success in five of six cells, significantly for
+both in SCENE3 (−0.21 and −0.28). The only positive estimate, `scale` in SCENE4, has a CI that
+includes 0 and lowers success on unflagged episodes (−0.11 [−0.22, +0.00]). By the rule above,
+neither intervention goes on to a confirmatory run; choosing the one positive cell out of six
+would be selection after the fact.
+
+What the pilot does show (exploratory):
+
+- The monitor works online. Among untreated episodes, flagged ones failed at 0.62–0.85 and
+  unflagged ones at 0.06–0.16 in SCENE4 and LIVING_ROOM2 (SCENE3: 0.42–0.58 against 0.26–0.34).
+- Slowing down costs time. 83–97% of failures ran to the 720-step limit, and `scale` lengthened
+  successful episodes (median 290 → 356 steps in LIVING_ROOM2, 330 → 428 in SCENE3).
+- Smoothing hurts without lengthening episodes. A likely reason is that GR00T acts in closed
+  loop: when the arm stops doing what it was told, the policy's next actions react to that.
+  Changing the policy's commands from outside works against the policy.
+
+**Step 2, confirmatory (pre-registered after the pilot).** Not run: see the pilot result above.
+Kept for reference: New replicate R5, the chosen
 intervention, b = 0.15, 0.2, 0.3 and 0.5, 200 episodes per level. Primary: among flagged
 episodes, success when treated minus success when untreated, CI lower bound above 0 in at least
 2 of 3 tasks. Secondary: the three policy values above.
@@ -99,7 +128,9 @@ v0.3b, as v0.4:
 ## v0.3c: backlash compensation in the controller
 
 Classic remedy, no monitor: when the commanded torque on a joint reverses, add a feed-forward
-pulse that closes the gap quickly, using the calibrated backlash b. Question: does the drop in
+pulse that closes the gap quickly, using the calibrated backlash b. It acts inside the
+transmission, below the policy, so the policy sees an arm that does what it is told: the
+opposite of the v0.3b interventions, which changed the policy's commands. Question: does the drop in
 success move to larger b (it starts near 0.05 rad now)? Not coded yet. It will be designed after
 the v0.3b pilot, with its own pilot and pre-registration, and with unit tests on the adapter.
 

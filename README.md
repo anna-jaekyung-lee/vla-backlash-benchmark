@@ -129,8 +129,10 @@ of failures it catches.
   of the gear.
 - **The frozen threshold transfers.** Set on R1–R3 to flag 20%, it flagged 18–21% of R4.
 
-Detecting a failure is not preventing it. Whether acting on the flag rescues episodes is v0.3b
-([plan](docs/plan-v0.3.md)). All numbers: [`results/v03a_R4/summary.md`](results/v03a_R4/summary.md).
+Detecting a failure is not preventing it. In an exploratory pilot (v0.3b), acting on the flag by
+slowing the arm or smoothing its commands did not rescue flagged episodes, and often lowered
+success on unflagged ones ([pilot result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help)).
+All v0.3a numbers: [`results/v03a_R4/summary.md`](results/v03a_R4/summary.md).
 
 ## How backlash is simulated
 
@@ -245,7 +247,8 @@ how it was found.
 - [x] v0.2: pre-registered simulation collections with the corrected model
 - [x] v0.3a: early-failure monitors on the first 200 steps (motion only, and motion +
       transmission state), confirmed on a new replicate ([pre-registration](docs/preregistration-v0.3a.md))
-- [ ] v0.3b: randomized intervention on flagged episodes (pilot, then pre-registration)
+- [x] v0.3b pilot: randomized intervention on flagged episodes; neither intervention helped,
+      so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
 - [ ] v0.3c: backlash compensation in the controller; does the drop in success move to larger b?
 
 Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).

@@ -10,7 +10,11 @@ b<value>.csv files written by MonitoredTransmissionEnvWrapper. For each director
   - reports success by monitor flag x randomized treatment, and the treatment effect
     (treated - untreated) among flagged and among unflagged episodes, with Newcombe 95% CIs;
   - reports the success of three policies estimated from the randomized cells: intervene on
-    flagged episodes only, never intervene, and intervene at random at the monitor's flag rate.
+    flagged episodes only, never intervene, and intervene at random at the monitor's flag rate;
+  - per arm (treated / untreated): success, the share of failures that ran to the step limit,
+    and the median length of successful episodes.
+
+  python analysis/v03b_pilot_summary.py data/v03b_pilot > results/v03b_pilot/summary.md
 """
 import argparse
 import glob
@@ -84,7 +88,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
     ap.add_argument("--models", default=os.path.join(os.path.dirname(HERE), "models"))
+    ap.add_argument("--max-steps", type=int, default=720)
     a = ap.parse_args()
+    arms = []
     lines = ["# v0.3b pilot (exploratory)", ""]
     for directory in sorted(glob.glob(os.path.join(a.root, "v03b_pilot_*"))):
         name = os.path.basename(directory)[len("v03b_pilot_"):]
@@ -110,6 +116,14 @@ def main():
         lines += summarize(d, "all levels")
         for b, g in d.groupby("backlash_rad"):
             lines += summarize(g, f"b = {b:g}")
+        treat = as_bool(dec["treated"])
+        for arm, g in (("treated", dec[treat]), ("untreated", dec[~treat])):
+            ok = g["true_success"].astype(bool)
+            arms.append(f"| {task} | {intervention} | {arm} | {len(g)} | {ok.mean():.2f} | "
+                        f"{(g.loc[~ok, 'n_steps'] >= a.max_steps).mean():.2f} | {g.loc[ok, 'n_steps'].median():.0f} |")
+    lines += ["## Per arm (decided episodes)", "",
+              f"| Task | Intervention | Arm | n | Success | Failures at the {a.max_steps}-step limit | "
+              "Median steps, successes |", "|---|---|---|---|---|---|---|"] + arms
     print("\n".join(lines))
 
 

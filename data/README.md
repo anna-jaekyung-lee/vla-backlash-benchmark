@@ -7,6 +7,15 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v03b_pilot/`: v0.3b intervention pilot (valid, exploratory)
+
+One directory per task and intervention (`scale` 0.5, `smooth` 0.7), b = 0.2 and 0.3, base seed
+202612281, monitor M_G, treatment probability 0.5. Same columns as `v02/` plus the monitor's
+(`monitor_decided`, `monitor_risk`, `monitor_flag`, `treated`, `intervention`,
+`intervention_param`, `decision_step`, `monitor_task`, `monitor_model`). `_code.sha256` and
+`_run.txt` as in `v03a/`. Hashes: `pilot_sha256.txt`. Summary:
+`python analysis/v03b_pilot_summary.py data/v03b_pilot`.
+
 ## `v03a/`: replicate R4 (valid)
 
 Collected for v0.3a after its pre-registration (commit `3d7dcc2`), with the same simulation

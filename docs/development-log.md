@@ -168,6 +168,23 @@ removed the line; the collection script now refuses to start if
 `degradation_injection.py` and `rollout_policy.py`. Lesson: verify the code
 that actually ran, not the code in the repository.
 
+**24. The intervention assumed array actions (v0.3b pilot, Dec 2026).**
+`MonitoredTransmissionEnvWrapper` changed the action passed to `env.step()`, assuming a flat
+OSC array. In GR00T's LIBERO env that action is a dict, so all 12 pilot jobs stopped at the
+first step of their self-check, before any data were written. The self-check had been set up for
+exactly this: every episode treated from step 20, so that a problem with the intervention fails
+fast. *Fix:* the intervention now acts on the 7-dimensional command the robot's controller
+receives, after the env has converted the policy's action; the env-facing action passes through
+untouched. Tests cover dict actions, the 25 physics substeps per control step, and real robosuite.
+
+**25. Neither intervention rescued flagged episodes (v0.3b pilot, Dec 2026).**
+Slowing the arm (`scale` 0.5) or low-pass filtering its commands (`smooth` 0.7) after a flag at
+step 200 did not raise success on flagged episodes in any task, and lowered it on unflagged
+episodes in five of six cells. By the rule written in the plan before the pilot, no confirmatory
+run followed. The monitor itself worked online. Lesson: an outside change to a closed-loop
+policy's commands is something the policy then reacts to; a remedy is more likely to work below
+the policy (v0.3c, compensation in the transmission) than between the policy and the robot.
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs
