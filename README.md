@@ -295,8 +295,9 @@ how it was found.
       so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
 - [x] v0.3c: backlash compensation in the transmission, confirmed on a new replicate
       ([pre-registration](docs/preregistration-v0.3c.md))
-- [ ] v0.4: all ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
-- [ ] More policies, and a comparison with published failure detectors
+- [ ] v0.4: does the compensation result hold for pi0.5? ([plan](docs/plan-v0.4.md))
+- [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
+- [ ] A comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
 
 v0.3 plan and pilots: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).

@@ -37,3 +37,9 @@ python scripts/check_transmission_timing.py   # needs robosuite 1.4: calls and i
 - `scripts/run_sweep.sh`, `scripts/run_causal_mediation.sh`: data collection
 
 Full walkthrough: [`../docs/reproduce.md`](../docs/reproduce.md).
+
+## pi0.5
+
+`pi05_integration/rollout_pi05.py` runs openpi's pi0.5 in the same LIBERO environment and
+transmission model as GR00T. `pi05_integration/setup_pi05.sh` installs openpi and the checkpoint next
+to an Isaac-GR00T checkout. See [`../docs/plan-v0.4.md`](../docs/plan-v0.4.md).
