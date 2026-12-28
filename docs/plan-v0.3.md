@@ -1,0 +1,95 @@
+# v0.3 plan: from diagnosis to a remedy
+
+28 December 2026.
+
+v0.2 showed that the first 200 steps of an episode say more about whether it will fail than
+the imposed backlash does. That result is a diagnosis. v0.3 asks whether it can be used: first
+as a monitor that flags failing episodes (v0.3a), then as a trigger for an intervention that
+rescues them (v0.3b). v0.3c tests a controller-side remedy that does not need a monitor.
+
+## v0.3a: confirm the monitor on new data
+
+Pre-registered in [`preregistration-v0.3a.md`](preregistration-v0.3a.md). No new simulation
+code.
+
+1. Commit and push the pre-registration with the frozen monitors (`models/`).
+2. Collect R4 with the v0.2 collection script, `REP=R4`, base seed 202612234, and the
+   pre-registration commit as `FREEZE_COMMIT`. The cluster copies of `degradation_injection.py`
+   and `rollout_policy.py` stay as they were for v0.2.
+3. Run `python analysis/v03a_confirmatory.py <root>` once and publish the output with the R4
+   data.
+
+Cluster time: 24 jobs of about 5–15 minutes, the same as one v0.2 replicate.
+
+## v0.3b: does acting on the monitor help?
+
+Detection is not rescue: some failures may already be irreversible at step 200 (an object
+dropped, a drawer jammed). v0.3b measures what an intervention does after the monitor decides.
+
+**Design.** `sim/monitor_intervention.py` runs the frozen monitor inside the rollout. At step
+200 it computes the episode's risk and flags it if the risk is above the frozen threshold.
+Separately, and without looking at the flag, it assigns the episode to treatment with
+probability 0.5. Treated episodes get the intervention for the rest of the episode. Because
+treatment is randomized inside both the flagged and the unflagged group, one collection gives:
+
+- the effect of the intervention on flagged episodes (the ones it is meant for);
+- its effect on unflagged episodes (the cost of a false alarm);
+- from those, the success of intervening on flagged episodes only, never, or at random at the
+  same rate.
+
+Every row logs the online risk, and the analysis re-scores it from the logged prefix columns.
+The two must agree; this is checked in the tests (fake env and real robosuite) and in every
+analysis run.
+
+**Interventions** (arm dimensions of the action only; the gripper is untouched):
+
+| Name | What it does | Rationale |
+|---|---|---|
+| `scale` | multiplies the arm action by a factor, e.g. 0.5 | slower motion, smaller overshoot when the gap closes |
+| `smooth` | low-pass filters the arm action, e.g. factor 0.7 | fewer direction reversals at action-chunk boundaries |
+
+**Step 1, pilot (exploratory).** All three tasks, b = 0.2 and 0.3, `scale` 0.5 and
+`smooth` 0.7, 100 episodes per job: 12 jobs. Read with
+`python analysis/v03b_pilot_summary.py <root>`. Pick the intervention with the largest effect on
+flagged episodes that does not lower success on unflagged ones. If neither helps flagged
+episodes, record that, and go to v0.3c without a v0.3b confirmatory run.
+
+**Step 2, confirmatory (pre-registered after the pilot).** New replicate R5, the chosen
+intervention, b = 0.15, 0.2, 0.3 and 0.5, 200 episodes per level. Primary: among flagged
+episodes, success when treated minus success when untreated, CI lower bound above 0 in at least
+2 of 3 tasks. Secondary: the three policy values above.
+
+**Cluster changes, only after R4 is collected.** Copy `sim/monitor_intervention.py` next to
+`degradation_injection.py`, and replace the v0.2 block in `rollout_policy.py` with
+[`sim/gr00t_integration/rollout_policy_patch_v03.py`](../sim/gr00t_integration/rollout_policy_patch_v03.py).
+Without `LIBERO_MONITOR_JSON` it builds the same wrapper as v0.2. Per job, set:
+
+```
+LIBERO_MONITOR_JSON=<repo>/models/v03_monitor_<task>.json
+LIBERO_INTERVENTION=scale            # or smooth
+LIBERO_INTERVENTION_PARAM=0.5        # 0.7 for smooth
+LIBERO_TREAT_PROB=0.5
+LIBERO_TREAT_SEED=<job seed>
+```
+
+## v0.3c: backlash compensation in the controller
+
+Classic remedy, no monitor: when the commanded torque on a joint reverses, add a feed-forward
+pulse that closes the gap quickly, using the calibrated backlash b. Question: does the drop in
+success move to larger b (it starts near 0.05 rad now)? Not coded yet. It will be designed after
+the v0.3b pilot, with its own pilot and pre-registration, and with unit tests on the adapter.
+
+## Hardware (in parallel)
+
+H1, characterizing the real servos' backlash on the printed rig, continues independently. Its
+measured b range tells us which simulated levels are realistic for an XL330-class actuator.
+
+## Order and time
+
+| Step | Needs | Cluster time |
+|---|---|---|
+| v0.3a pre-registration push | this commit | none |
+| R4 collection + analysis | v0.2 cluster files | about 1 day |
+| v0.3b pilot | v0.3 patch block on the cluster | about 1 day |
+| v0.3b pre-registration + R5 | pilot result | 1–2 days |
+| v0.3c | design after pilot | later |

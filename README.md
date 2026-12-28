@@ -164,7 +164,7 @@ media/          notes on rollout videos (large files live in GitHub Releases)
 
 ```bash
 pip install -r requirements.txt
-pytest sim/tests hardware/tests       # no simulator or hardware needed;
+pytest sim/tests hardware/tests analysis/tests   # no simulator or hardware needed;
                                       # the robosuite integration test is skipped without robosuite
 ```
 
@@ -206,9 +206,12 @@ how it was found.
 - [ ] Print and fit-check the rig; characterize real backlash (H1)
 - [ ] H3: fixed-gap reversal intervention (marker or mechanism?)
 - [x] v0.2: pre-registered simulation collections with the corrected model
-- [ ] v0.3: early-failure monitor built on the first 200 steps, tested against a
-      random-trigger control at the same trigger rate (new pre-registration, new replicate)
-- [ ] v0.3: backlash compensation in the controller; does the drop in success move to larger b?
+- [ ] v0.3a: early-failure monitor on the first 200 steps, confirmed on a new replicate
+      ([pre-registration](docs/preregistration-v0.3a.md))
+- [ ] v0.3b: randomized intervention on flagged episodes (pilot, then pre-registration)
+- [ ] v0.3c: backlash compensation in the controller; does the drop in success move to larger b?
+
+Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
 
 ## Citing

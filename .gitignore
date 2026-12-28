@@ -28,4 +28,6 @@ hardware/data/sim_dryrun/
 results/*
 !results/v02_R2/
 !results/v02_R3/
+!results/v03a_R4/
 results/v02_R*/*.csv
+results/v03a_R4/*.csv

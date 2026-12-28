@@ -1,0 +1,185 @@
+{
+ "version": "v0.3a",
+ "task": "livingroom2",
+ "task_string": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket",
+ "window": 200,
+ "fit_data": {
+  "replicates": [
+   "R1",
+   "R2",
+   "R3"
+  ],
+  "n_episodes": 2143,
+  "n_by_replicate": {
+   "R1": 714,
+   "R2": 714,
+   "R3": 715
+  },
+  "excluded": "b = 0; episodes that ended at or before step 200",
+  "sha256": {
+   "v02_R1_livingroom2/b0.05.csv": "d7b7f3be04c5bf242ecd5a3455456a5cc1b022cb6274e4a42afee1e02ea96d70",
+   "v02_R1_livingroom2/b0.1.csv": "cf8c0978190d9de291b443594365b0b0f6c867ea882486ab28a304869e93dc94",
+   "v02_R1_livingroom2/b0.15.csv": "2e792f93f2f79891bf57f1aea3beacc2b91b1707bfdcfce09ecc0fe99e819819",
+   "v02_R1_livingroom2/b0.2.csv": "4ef22365efa4842f9ee6c3d8578c675cdc22878942978860b26f5fd40ee83b60",
+   "v02_R1_livingroom2/b0.3.csv": "919b9c579c7bde7d0776295bd4e9128b176dee9ebda2e3cd4c7a498c53402b74",
+   "v02_R1_livingroom2/b0.5.csv": "98bffa7c3f9cad5c3c7ae0f1359c74117c1fa2d8b034741de3451640a07f0ad9",
+   "v02_R1_livingroom2/b0.csv": "19d2a63a3e98f35d66f89952e38d0f01c64acfa64d26a7e06a5f518aedcaeb0c",
+   "v02_R1_livingroom2/b1e-4.csv": "2dd7e9a6309d5b433534a0d3f95df5de542db23f9d935075a4fe5293c1ee8371",
+   "v02_R2_livingroom2/b0.05.csv": "8de026aebb6aab9081241dded848136d47d1015186106e0cd18c54366031b6ea",
+   "v02_R2_livingroom2/b0.1.csv": "59070ff35033029067f36f715c700fa62ef235432b6eb222ec0489cc5f2eecd9",
+   "v02_R2_livingroom2/b0.15.csv": "2285bb03b463dc905448c5893d640deb4da40e6b2299111e5bd1c7021b3d537c",
+   "v02_R2_livingroom2/b0.2.csv": "94eaa26b840c93b5a0b4ae61fd1da1967bb0a29672144cdbd4ecd1e7ba1434dd",
+   "v02_R2_livingroom2/b0.3.csv": "508edd40e6e63f0e06bdc840ee7b9bd70a61b7ff8e1faf8c2220d9b5b66e1ce4",
+   "v02_R2_livingroom2/b0.5.csv": "b552d17eb702887fa348e34bf81bc5a1ffa5e8c32ed9d97a70c9286e1edc5d09",
+   "v02_R2_livingroom2/b0.csv": "c25f29a95fad475cdb72fb252f4ecabd12aaa0344260f0339b5e1c537572c3c6",
+   "v02_R2_livingroom2/b1e-4.csv": "90491a907aee8c875a2ca4fa7dea4f91d06b8b6f8eddaa36c5dd0f4aa0c1cc1a",
+   "v02_R3_livingroom2/b0.05.csv": "b59c3883c1caf2e63a10df56104d2197188b3c54af495611c25feb11aa055300",
+   "v02_R3_livingroom2/b0.1.csv": "e17b64f41b7e5dbc4c31c088b7868337527d2e6c943dd659f60939eff87d8b0f",
+   "v02_R3_livingroom2/b0.15.csv": "2a0c903726c0a77a20f6ce58bd66e5cf09cae077ef001b57983ba307da0e6960",
+   "v02_R3_livingroom2/b0.2.csv": "23a8740a11b5756ca3ddf431406cdd2437394890e3ac3c40fa41ea55ce8c0f5a",
+   "v02_R3_livingroom2/b0.3.csv": "fac623eb0c24fe434bc7fe25dff285ed8321e69ccf1940b04945f5c1a058310a",
+   "v02_R3_livingroom2/b0.5.csv": "ac9ece39806296f4370953718494f4bf2ad1e856205b699a68efd76f8f1eeb38",
+   "v02_R3_livingroom2/b0.csv": "fb614c509d8e1ec936b87194e7510cfc85d9e4d7b8c83d9076d9333f1568bb77",
+   "v02_R3_livingroom2/b1e-4.csv": "0ec532c583a41098e618a7e8098c39e4f6c0414b176d14b82f9fede2604d73bd"
+  }
+ },
+ "models": {
+  "M_GS": {
+   "features": [
+    "prefix200_mean_action_magnitude",
+    "prefix200_action_total_variation",
+    "prefix200_joint_vel_rms",
+    "prefix200_ee_path_length",
+    "prefix200_mean_abs_relative_displacement",
+    "prefix200_reversal_rate",
+    "prefix200_contact_ratio",
+    "prefix200_mean_abs_transmitted_torque"
+   ],
+   "mean": [
+    1.1619263263078716,
+    0.10592066170156539,
+    0.2636745709083028,
+    0.0087374276290281,
+    0.07198357913022353,
+    1.1765608959402707,
+    0.5610878074795014,
+    13.992852445860605
+   ],
+   "std": [
+    0.023402596246493487,
+    0.03147874964292454,
+    0.03646360470296291,
+    0.0012822831847676924,
+    0.05706326500416722,
+    0.3709573904493374,
+    0.16113919002141236,
+    3.558504482166428
+   ],
+   "const": 2.026556219136798,
+   "coef": [
+    1.5122275392534037,
+    -0.01414075380627174,
+    0.17951611448709645,
+    -1.572315596212308,
+    0.8512410781724127,
+    0.7759761262217982,
+    1.5966934405925501,
+    1.8527824405698943
+   ]
+  },
+  "M_B": {
+   "features": [],
+   "levels": [
+    0.0001,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.5
+   ],
+   "const": 2.89383796587265,
+   "coef": [],
+   "level_coef": [
+    0.0,
+    0.0034542348680879284,
+    -0.8143964241928144,
+    -0.9404371450881792,
+    -1.5197141403730163,
+    -2.166289358595373,
+    -3.2640212598361735
+   ]
+  },
+  "M_all": {
+   "features": [
+    "prefix200_mean_action_magnitude",
+    "prefix200_action_total_variation",
+    "prefix200_joint_vel_rms",
+    "prefix200_ee_path_length",
+    "prefix200_mean_abs_relative_displacement",
+    "prefix200_reversal_rate",
+    "prefix200_contact_ratio",
+    "prefix200_mean_abs_transmitted_torque"
+   ],
+   "mean": [
+    1.1619263263078716,
+    0.10592066170156539,
+    0.2636745709083028,
+    0.0087374276290281,
+    0.07198357913022353,
+    1.1765608959402707,
+    0.5610878074795014,
+    13.992852445860605
+   ],
+   "std": [
+    0.023402596246493487,
+    0.03147874964292454,
+    0.03646360470296291,
+    0.0012822831847676924,
+    0.05706326500416722,
+    0.3709573904493374,
+    0.16113919002141236,
+    3.558504482166428
+   ],
+   "levels": [
+    0.0001,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.5
+   ],
+   "const": -5.39497191293322,
+   "coef": [
+    1.3293660539204106,
+    0.03149910342742063,
+    -0.07986574333120305,
+    -0.9332692804627014,
+    1.425363591288647,
+    1.1586949468133734,
+    4.018653367236496,
+    0.48780198967603594
+   ],
+   "level_coef": [
+    0.0,
+    6.663879710314591,
+    8.231167802788518,
+    9.239607095603604,
+    9.32572117037024,
+    9.352641247344808,
+    8.836583615006841
+   ]
+  }
+ },
+ "online": {
+  "model": "M_GS",
+  "flag_rate": 0.2,
+  "risk_threshold": 0.34266313460953407
+ },
+ "in_sample": {
+  "M_GS": 0.8965337575450593,
+  "M_B": 0.7787747720653413,
+  "M_all": 0.9016332679076442
+ }
+}

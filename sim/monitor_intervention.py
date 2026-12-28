@@ -1,0 +1,224 @@
+"""v0.3: an early-failure monitor that runs inside the rollout, and a randomized intervention.
+
+The monitor is a frozen logistic regression (written by analysis/v03_fit_monitor.py) on eight
+statistics of the first `decision_step` control steps: four generic motion statistics and four
+transmission statistics. It does not use the imposed backlash. At the decision step it computes
+the episode's failure risk and a flag (risk >= frozen threshold). Independently of the flag, the
+episode is assigned to treatment with probability `treat_prob`. Treated episodes get the
+intervention for the rest of the episode; untreated ones run unchanged. Because treatment is
+randomized within flagged and within unflagged episodes, one collection estimates the effect of
+the intervention in both groups, and from those the value of intervening only on flagged
+episodes, at random, or never.
+
+degradation_injection.py is not modified: MonitoredTransmissionEnvWrapper subclasses
+TransmissionEnvWrapper, and the online features are recomputed here from the same per-step
+buffer. sim/tests/test_monitor_intervention.py checks that they equal the prefix columns the base
+wrapper logs, so every logged episode can be re-scored offline and compared with `monitor_risk`.
+
+Interventions (applied to the 6 arm dimensions of the OSC action; the gripper dimension is left
+as is):
+  none     monitor and randomization only, actions unchanged
+  scale    a[:6] *= param                       (slow down; param in (0, 1])
+  smooth   y = param * y_prev + (1 - param) * a[:6]   (low-pass; param in [0, 1))
+"""
+import json
+import os
+
+import numpy as np
+
+from degradation_injection import ContactState, TransmissionEnvWrapper
+
+GENERIC = ["mean_action_magnitude", "action_total_variation", "joint_vel_rms", "ee_path_length"]
+STATE = ["mean_abs_relative_displacement", "reversal_rate", "contact_ratio", "mean_abs_transmitted_torque"]
+INTERVENTIONS = ("none", "scale", "smooth")
+LOG_FIELDS = ["monitor_decided", "monitor_risk", "monitor_flag", "treated", "intervention",
+              "intervention_param", "decision_step", "monitor_task"]
+
+
+def prefix_features(buf):
+    """The monitor's eight features from a per-step diagnostics buffer.
+
+    Same arithmetic as TransmissionEnvWrapper's episode summary, with the transmission
+    statistics counted on physics steps (the `*_phys` columns), which is how
+    analysis/v02_prepare.py feeds them to the frozen models."""
+    n = len(buf)
+    transmitted = np.concatenate([d["transmitted_torque"] for d in buf])
+    reldisp = np.concatenate([d["relative_displacement"] for d in buf])
+    actions = np.stack([d["action"] for d in buf])
+    joint_vels = np.stack([d["joint_vel"] for d in buf])
+    f = {
+        "mean_action_magnitude": float(np.mean(np.linalg.norm(actions, axis=-1))),
+        "action_total_variation": (float(np.mean(np.linalg.norm(np.diff(actions, axis=0), axis=-1)))
+                                   if n > 1 else 0.0),
+        "joint_vel_rms": float(np.sqrt(np.mean(joint_vels ** 2))),
+        "mean_abs_relative_displacement": float(np.mean(np.abs(reldisp))),
+        "reversal_rate": int(sum(d["phys_reversals"] for d in buf)) / max(n, 1),
+        "contact_ratio": float(np.mean([d["phys_contact_frac"] for d in buf])),
+        "mean_abs_transmitted_torque": float(np.mean(np.abs(transmitted))),
+    }
+    ee = [d["ee_pos"] for d in buf if d.get("ee_pos") is not None]
+    if len(ee) > 1:
+        f["ee_path_length"] = float(np.mean(np.linalg.norm(np.diff(np.stack(ee), axis=0), axis=-1)))
+    else:
+        f["ee_path_length"] = 0.0
+    return f
+
+
+class MonitorModel:
+    """Logistic model on standardized features. P(success) = sigmoid(const + sum coef * z)."""
+
+    def __init__(self, features, mean, std, coef, const, threshold=None, task=None):
+        self.features = list(features)
+        self.mean = np.asarray(mean, float)
+        self.std = np.asarray(std, float)
+        self.coef = np.asarray(coef, float)
+        self.const = float(const)
+        self.threshold = threshold
+        self.task = task
+
+    @classmethod
+    def from_json(cls, path, model="M_GS"):
+        with open(path) as f:
+            spec = json.load(f)
+        m = spec["models"][model]
+        online = spec.get("online", {})
+        return cls(m["features"], m["mean"], m["std"], m["coef"], m["const"],
+                   threshold=online.get("risk_threshold") if online.get("model") == model else None,
+                   task=spec.get("task"))
+
+    def failure_risk(self, X):
+        """X: dict of base feature names, or an (n, k) array in self.features order."""
+        if isinstance(X, dict):
+            X = np.array([[X[_base(f)] for f in self.features]])
+        z = (np.asarray(X, float) - self.mean) / self.std
+        return 1.0 - 1.0 / (1.0 + np.exp(-(self.const + z @ self.coef)))
+
+
+def _base(name):
+    """'prefix200_reversal_rate' -> 'reversal_rate'."""
+    return name.split("_", 1)[1] if name.startswith("prefix") else name
+
+
+class MonitoredTransmissionEnvWrapper(TransmissionEnvWrapper):
+    def __init__(self, env, backlash_rad_fn, monitor: MonitorModel, intervention="none",
+                 intervention_param=None, treat_prob=0.5, treat_seed=0, decision_step=200, **kwargs):
+        if intervention not in INTERVENTIONS:
+            raise ValueError(f"intervention must be one of {INTERVENTIONS}, got {intervention!r}")
+        if intervention == "scale" and not (0 < intervention_param <= 1):
+            raise ValueError("scale needs 0 < param <= 1")
+        if intervention == "smooth" and not (0 <= intervention_param < 1):
+            raise ValueError("smooth needs 0 <= param < 1")
+        if monitor.threshold is None:
+            raise ValueError("monitor has no frozen risk threshold")
+        extra = dict(kwargs.pop("extra_log_fields", None) or {})
+        extra.update({k: "" for k in LOG_FIELDS})
+        super().__init__(env, backlash_rad_fn, extra_log_fields=extra, **kwargs)
+        self.monitor = monitor
+        self.intervention = intervention
+        self.intervention_param = intervention_param
+        self.treat_prob = float(treat_prob)
+        self.treat_seed = int(treat_seed)
+        self.decision_step = int(decision_step)
+        self._first_seed = None
+        self._n_episodes = 0
+        self._new_episode_state()
+
+    def _new_episode_state(self):
+        self._decided = False
+        self._risk = None
+        self._flag = None
+        self._treated = None
+        self._active = False
+        self._last_raw = None
+        self._smooth_prev = None
+
+    def reset(self, **kwargs):
+        if self._episode_diag_buffer:          # the base class flushes the finished episode now
+            self.extra_log_fields.update({
+                "monitor_decided": self._decided,
+                "monitor_risk": "" if self._risk is None else self._risk,
+                "monitor_flag": "" if self._flag is None else self._flag,
+                "treated": "" if self._treated is None else self._treated,
+                "intervention": self.intervention,
+                "intervention_param": "" if self.intervention_param is None else self.intervention_param,
+                "decision_step": self.decision_step,
+                "monitor_task": self.monitor.task or "",
+            })
+            self._n_episodes += 1
+        if self._first_seed is None and kwargs.get("seed") is not None:
+            self._first_seed = int(kwargs["seed"])
+        result = super().reset(**kwargs)
+        self._new_episode_state()
+        return result
+
+    def _transform(self, action):
+        a = np.array(action, dtype=np.float64, copy=True)
+        if a.ndim != 1 or a.shape[0] < 7:
+            raise ValueError(f"expected a flat OSC action with >= 7 dims, got shape {a.shape}")
+        if self.intervention == "scale":
+            a[:6] *= self.intervention_param
+        elif self.intervention == "smooth":
+            y = self.intervention_param * self._smooth_prev + (1 - self.intervention_param) * a[:6]
+            self._smooth_prev = y
+            a[:6] = y
+        return a
+
+    def step(self, action):
+        raw = np.asarray(action, dtype=np.float64)
+        out = self._transform(action) if self._active else action
+        if raw.ndim == 1 and raw.shape[0] >= 6:
+            self._last_raw = raw[:6].copy()
+        result = super().step(out)
+        if not self._decided and len(self._episode_diag_buffer) >= self.decision_step:
+            self._decide()
+        return result
+
+    def _decide(self):
+        feats = prefix_features(self._episode_diag_buffer[: self.decision_step])
+        self._risk = float(self.monitor.failure_risk(feats)[0])
+        self._flag = bool(self._risk >= self.monitor.threshold)
+        rng = np.random.default_rng([self.treat_seed, self._first_seed or 0, self._n_episodes])
+        self._treated = bool(rng.random() < self.treat_prob)   # drawn without looking at the flag
+        self._decided = True
+        self._active = self._treated and self.intervention != "none"
+        if self._active and self.intervention == "smooth":
+            self._smooth_prev = self._last_raw.copy()
+
+
+def wrap_from_env(env):
+    """Wrap a LIBERO env according to environment variables (see rollout_policy_patch_v03.py).
+
+    Without LIBERO_MONITOR_JSON this builds exactly the TransmissionEnvWrapper that the v0.2
+    patch block built."""
+    if os.environ.get("LIBERO_JOINT_TRANSMISSION", "0") != "1":
+        return env
+    backlash_rad = float(os.environ.get("LIBERO_BACKLASH_RAD", "0.0"))
+    extra = {}
+    nas = os.environ.get("LIBERO_EXTRA_LOG_N_ACTION_STEPS")
+    if nas is not None:
+        extra["n_action_steps"] = int(nas)
+    kwargs = dict(
+        backlash_rad_fn=lambda: backlash_rad,
+        diagnostic_log_path=os.environ.get("LIBERO_DIAGNOSTIC_LOG"),
+        extra_log_fields=extra,
+        trajectory_save_dir=os.environ.get("LIBERO_TRAJECTORY_SAVE_DIR"),
+        trajectory_save_prefix=os.environ.get("LIBERO_TRAJECTORY_SAVE_PREFIX", "episode"),
+    )
+    monitor_json = os.environ.get("LIBERO_MONITOR_JSON")
+    if not monitor_json:
+        return TransmissionEnvWrapper(env, **kwargs)
+    param = os.environ.get("LIBERO_INTERVENTION_PARAM")
+    return MonitoredTransmissionEnvWrapper(
+        env,
+        monitor=MonitorModel.from_json(monitor_json),
+        intervention=os.environ.get("LIBERO_INTERVENTION", "none"),
+        intervention_param=None if param in (None, "") else float(param),
+        treat_prob=float(os.environ.get("LIBERO_TREAT_PROB", "0.5")),
+        treat_seed=int(os.environ.get("LIBERO_TREAT_SEED", "0")),
+        decision_step=int(os.environ.get("LIBERO_DECISION_STEP", "200")),
+        **kwargs,
+    )
+
+
+__all__ = ["prefix_features", "MonitorModel", "MonitoredTransmissionEnvWrapper", "wrap_from_env",
+           "GENERIC", "STATE", "ContactState"]

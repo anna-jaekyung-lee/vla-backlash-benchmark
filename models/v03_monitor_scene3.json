@@ -1,0 +1,185 @@
+{
+ "version": "v0.3a",
+ "task": "scene3",
+ "task_string": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it",
+ "window": 200,
+ "fit_data": {
+  "replicates": [
+   "R1",
+   "R2",
+   "R3"
+  ],
+  "n_episodes": 2141,
+  "n_by_replicate": {
+   "R1": 712,
+   "R2": 714,
+   "R3": 715
+  },
+  "excluded": "b = 0; episodes that ended at or before step 200",
+  "sha256": {
+   "v02_R1_scene3/b0.05.csv": "2a3abd263a0febb123b7f29dabe16859a8580238c8df121fc2e98410aa5fdee1",
+   "v02_R1_scene3/b0.1.csv": "40d47beacf7948562807637d2fe5d142c06e0850c24a6ea9605c5b04aaf5a137",
+   "v02_R1_scene3/b0.15.csv": "d005d4ce6daf6b5f12d6ae5c19d517cbaf12faf96aa4b0086e1a39391e5c545a",
+   "v02_R1_scene3/b0.2.csv": "9cc142022a526040126cba15af52a56850de6ad0df6f6f88f78091099bdd2fb5",
+   "v02_R1_scene3/b0.3.csv": "78b455d2b58c33c74db1bb6a4a9bf5fa274527beb797c1f2a1b2eeac1b3c475b",
+   "v02_R1_scene3/b0.5.csv": "f8d4ebe5ef0e6ce84b16660cd626ae872cf2dbb0309cc946d274df45baaf6402",
+   "v02_R1_scene3/b0.csv": "1a3a35fef33966c5e8d0d1193a60f026f58980cfc14868d799d13f45f442558c",
+   "v02_R1_scene3/b1e-4.csv": "502643f132c8ead8b14e7f216395fdddd90e9d63c60dac8163160378f85ede33",
+   "v02_R2_scene3/b0.05.csv": "9eb94350a61ed9ea4c42785878b96c54edf34469117e9a4eaae1d23588fef70c",
+   "v02_R2_scene3/b0.1.csv": "31e8af21657bbd255806a0cffcaef4ef56a2f53a813cfe5963024cc0369a8eee",
+   "v02_R2_scene3/b0.15.csv": "69cedbee89026bb5147a9a3b5a1c607f004c177e49c1ade7869e2425a3fcef25",
+   "v02_R2_scene3/b0.2.csv": "a6b7e93e972ae11d55f32c289854a8bf6ab61fd30e69b8b04f18bcec5fe2e018",
+   "v02_R2_scene3/b0.3.csv": "5fb6467aebb38863552e4a297635644c23b5b78fbedae7ed440281c6368221ef",
+   "v02_R2_scene3/b0.5.csv": "f047dd204b658d01662878b63f8f77c1819b7f8e29013c65d4c1084fde16f54a",
+   "v02_R2_scene3/b0.csv": "c76eeb05d48d714b628c5a9c59b9e1ed18d376b6bf2e9d19afe377744f17df25",
+   "v02_R2_scene3/b1e-4.csv": "5d36f6e673a33b0787a8b0d70a48bab60eb687ce14d91b3d891b667c83e97c19",
+   "v02_R3_scene3/b0.05.csv": "1b30c8006c1684abe528329e6fae1096e612423feb34b034f3d1ca00152b03b1",
+   "v02_R3_scene3/b0.1.csv": "dab7fb6185869bdec576ef48c71a6887be0a087ce64765de0338a611bf596aad",
+   "v02_R3_scene3/b0.15.csv": "1f722fc0ce878c17f52139f9cf127150a5baf9dab436c9e02e8232ebe5062d64",
+   "v02_R3_scene3/b0.2.csv": "427b980859e4608206d18bbe686b78119f1a5363697989f6be9dee7941bb68ce",
+   "v02_R3_scene3/b0.3.csv": "5f9c6dd0f8b2985bb2857721b944d80b011559e2c8eee80ae615fc81abde22b3",
+   "v02_R3_scene3/b0.5.csv": "b10ab42cea1f37a0e0cdef914f6d68805b2b61577688edd45831e7e650867c04",
+   "v02_R3_scene3/b0.csv": "f6ec535dc41463933ec5c54e3cbf2e325c15e987bc8414952f744e5ae5de6280",
+   "v02_R3_scene3/b1e-4.csv": "a7ca824b49bd73add68b52b00e67ecf573a1e7415bf732f168700704f3794ba4"
+  }
+ },
+ "models": {
+  "M_GS": {
+   "features": [
+    "prefix200_mean_action_magnitude",
+    "prefix200_action_total_variation",
+    "prefix200_joint_vel_rms",
+    "prefix200_ee_path_length",
+    "prefix200_mean_abs_relative_displacement",
+    "prefix200_reversal_rate",
+    "prefix200_contact_ratio",
+    "prefix200_mean_abs_transmitted_torque"
+   ],
+   "mean": [
+    1.1499576529075517,
+    0.08777641649768365,
+    0.2454600940042842,
+    0.006549959120961182,
+    0.07588255313612045,
+    0.7562143858010276,
+    0.6139240008006938,
+    12.188816111308226
+   ],
+   "std": [
+    0.02423282183985596,
+    0.018555714917501236,
+    0.03135675266009081,
+    0.0012734016437899425,
+    0.06108098841368852,
+    0.2817720068252615,
+    0.14479762085519585,
+    2.6176571821037737
+   ],
+   "const": 1.080655368567291,
+   "coef": [
+    0.4549945793816778,
+    0.13185039744558646,
+    -0.7938285175454332,
+    0.37277485583706405,
+    0.3245060909543426,
+    0.4389348669565169,
+    0.7454836561180535,
+    -0.10622012644881716
+   ]
+  },
+  "M_B": {
+   "features": [],
+   "levels": [
+    0.0001,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.5
+   ],
+   "const": 2.6079667425452224,
+   "coef": [],
+   "level_coef": [
+    0.0,
+    0.0452752220619932,
+    -1.4739525268261977,
+    -2.123116605182492,
+    -1.865548512978495,
+    -2.5493180154637147,
+    -2.5556672431423726
+   ]
+  },
+  "M_all": {
+   "features": [
+    "prefix200_mean_action_magnitude",
+    "prefix200_action_total_variation",
+    "prefix200_joint_vel_rms",
+    "prefix200_ee_path_length",
+    "prefix200_mean_abs_relative_displacement",
+    "prefix200_reversal_rate",
+    "prefix200_contact_ratio",
+    "prefix200_mean_abs_transmitted_torque"
+   ],
+   "mean": [
+    1.1499576529075517,
+    0.08777641649768365,
+    0.2454600940042842,
+    0.006549959120961182,
+    0.07588255313612045,
+    0.7562143858010276,
+    0.6139240008006938,
+    12.188816111308226
+   ],
+   "std": [
+    0.02423282183985596,
+    0.018555714917501236,
+    0.03135675266009081,
+    0.0012734016437899425,
+    0.06108098841368852,
+    0.2817720068252615,
+    0.14479762085519585,
+    2.6176571821037737
+   ],
+   "levels": [
+    0.0001,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.5
+   ],
+   "const": 0.0276770504058613,
+   "coef": [
+    0.4303876047390138,
+    0.11707561381816137,
+    -0.7758904184106292,
+    0.4584026833069521,
+    -1.886044895716173,
+    -0.47537803502266485,
+    0.4140610255938918,
+    0.33340098526740947
+   ],
+   "level_coef": [
+    0.0,
+    1.2265495852346122,
+    0.1892181601219217,
+    0.009092333047817258,
+    0.872148826972639,
+    1.5120898413617494,
+    3.9225944574172873
+   ]
+  }
+ },
+ "online": {
+  "model": "M_GS",
+  "flag_rate": 0.2,
+  "risk_threshold": 0.44253227785039395
+ },
+ "in_sample": {
+  "M_GS": 0.7506645300762947,
+  "M_B": 0.7196892270421682,
+  "M_all": 0.7609184815067168
+ }
+}

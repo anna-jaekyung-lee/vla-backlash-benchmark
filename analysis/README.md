@@ -16,6 +16,17 @@ output is in `results/v02_R3/`; with `--test R2` it gives the validation run
 in `results/v02_R2/`. The bootstrap uses a fixed seed, so reruns are
 identical.
 
+## v0.3
+
+| Script | Role |
+|---|---|
+| `v03_fit_monitor.py` | fits the per-task monitors on R1–R3 and writes `models/v03_monitor_<task>.json` (frozen for v0.3a) |
+| `v03a_confirmatory.py <root>` | pre-registered v0.3a analysis of R4 ([`../docs/preregistration-v0.3a.md`](../docs/preregistration-v0.3a.md)) |
+| `v03b_pilot_summary.py <root>` | exploratory summary of the v0.3b intervention pilot |
+| `v03_monitor_lib.py` | shared: model fitting, risk, tie-aware flagging |
+
+Tests: `pytest analysis/tests`.
+
 The rest of this page describes the v0.1.1 pipeline.
 
 ## One command
