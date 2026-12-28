@@ -60,3 +60,16 @@ def test_success_ends_the_episode_and_short_chunks_are_an_error():
 
 def test_episode_split():
     assert rp.split(100, 5) == [20] * 5 and rp.split(7, 5) == [2, 2, 1, 1, 1] and rp.split(2, 5) == [1, 1, 0, 0, 0]
+
+
+def test_v05_client_differs_only_in_the_factory():
+    import inspect
+    import rollout_pi05_v05 as v5
+    src_old = inspect.getsource(rp.worker).replace("from monitor_intervention import wrap_from_env", "")
+    src_new = inspect.getsource(v5.worker).replace("from compensation_sensing import wrap_from_env", "")
+    for name in ("make_env", "run_episode", "to_policy_obs"):
+        src_new = src_new.replace(f"base.{name}", name)
+
+    def tokens(src):
+        return [ln.split("#")[0].split() for ln in src.splitlines() if ln.split("#")[0].strip()]
+    assert tokens(src_old) == tokens(src_new)

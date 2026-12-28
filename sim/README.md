@@ -43,3 +43,11 @@ Full walkthrough: [`../docs/reproduce.md`](../docs/reproduce.md).
 `pi05_integration/rollout_pi05.py` runs openpi's pi0.5 in the same LIBERO environment and
 transmission model as GR00T. `pi05_integration/setup_pi05.sh` installs openpi and the checkpoint next
 to an Isaac-GR00T checkout. See [`../docs/plan-v0.4.md`](../docs/plan-v0.4.md).
+
+## v0.5
+
+`compensation_sensing.py` runs the v0.3c compensator with realistic sensing (encoder resolution,
+noise, latency, control rate). `scripts/check_compensation_sensing.py` prints the path-error table the
+`robust` law was chosen from. `scripts/setup_v05.sh` prepares the cluster checkout;
+`pi05_integration/rollout_pi05_v05.py` is the pi0.5 client with the v0.5 factory. See
+[`../docs/plan-v0.5.md`](../docs/plan-v0.5.md).
