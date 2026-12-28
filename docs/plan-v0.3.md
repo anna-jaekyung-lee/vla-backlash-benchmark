@@ -175,6 +175,14 @@ over b ≥ 0.2, without → with compensation:
 At b = 1e-4 no task changed significantly (−0.04, −0.02, +0.02). The confirmatory run is
 pre-registered in [`preregistration-v0.3c.md`](preregistration-v0.3c.md).
 
+**Confirmatory result (28 December 2026): supported in all three tasks, and the safety test
+passed.** R5, 48 jobs, 10,989 episodes, no reruns
+([`results/v03c_R5/summary.md`](../results/v03c_R5/summary.md)). Pooled over b = 0.2, 0.3, 0.5:
++0.225 [+0.175, +0.275], +0.349 [+0.302, +0.394] and +0.194 [+0.143, +0.243] in SCENE3, SCENE4 and
+LIVING_ROOM2. At b = 1e-4: −0.011 [−0.030, +0.008] against a margin of −0.05. A compensator told
+the wrong b (±30%) kept a smaller part of the gain. Next for this line: a compensator that has to
+estimate b and the displacement, and the hardware rig.
+
 ## Hardware (in parallel)
 
 H1, characterizing the real servos' backlash on the printed rig, continues independently. Its
@@ -189,4 +197,4 @@ measured b range tells us which simulated levels are realistic for an XL330-clas
 | v0.3b pilot | v0.3 setup on the cluster | done |
 | v0.3b pilot record | pilot result | done |
 | v0.3c pilot | compensation on the cluster | done |
-| v0.3c R5 collection + analysis | pre-registration push | about 1 day |
+| v0.3c R5 collection + analysis | pre-registration push | done |

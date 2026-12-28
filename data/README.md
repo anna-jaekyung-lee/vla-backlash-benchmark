@@ -7,6 +7,13 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v03c_R5/`: replicate R5 (valid, confirmatory)
+
+Collected after the v0.3c pre-registration (commit `8b104a4`), base seed 202612283. One directory
+per task and arm: `none`, `gap_pd` (told the true b), `gap_pd_lo` (0.7 b), `gap_pd_hi` (1.3 b).
+About 204 episodes per file, 404 at b = 1e-4; 10,989 in all. `_code.sha256` and `_run.txt` as in
+`v03a/`. Hashes: `R5_sha256.txt`. Analysis: `python analysis/v03c_confirmatory.py data/v03c_R5`.
+
 ## `v03c_pilot/`: v0.3c compensation pilot (valid, exploratory)
 
 One directory per task and mode (`none`, `gap_pd`), b = 1e-4, 0.1, 0.2, 0.3, 0.5, base seed

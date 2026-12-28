@@ -6,13 +6,13 @@ A joint-torque backlash model for LIBERO/robosuite with per-episode
 diagnostics, a frozen statistical pipeline, and a printed single-joint rig for
 measuring backlash on real servos.
 
-**Status:** v0.2 and v0.3a · pre-registered simulation results · hardware rig build in progress
+**Status:** v0.3 · pre-registered simulation results · hardware rig build in progress
 
 > **v0.2 replaces the v0.1.1 simulation results.** Two errors affected the
 > v0.1.1 data. The transmission model integrated its motor 25× faster than real
 > time, and the evaluation script still wrapped every environment in an older
 > action-space wear model. Both were fixed in v0.1.2, and the results below were
-> collected again under a plan registered before collection. Details of the
+> collected again under plans registered before collection. Details of the
 > errors: [`docs/erratum-2026-12.md`](docs/erratum-2026-12.md). What changed in
 > the findings: [Changes from v0.1.1](#changes-from-v011).
 
@@ -134,6 +134,40 @@ slowing the arm or smoothing its commands did not rescue flagged episodes, and o
 success on unflagged ones ([pilot result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help)).
 All v0.3a numbers: [`results/v03a_R4/summary.md`](results/v03a_R4/summary.md).
 
+## Results (v0.3c): compensating backlash below the policy
+
+Can the loss of success be recovered without touching the policy? A compensator inside the
+transmission adds motor torque while a joint is in the gap, so that the gears engage sooner
+after a reversal ([`sim/compensation.py`](sim/compensation.py)). Its gains were set on a scripted
+motion, without the policy or any task outcome. After a pilot, the test was
+[pre-registered](docs/preregistration-v0.3c.md), and a new replicate, R5 (10,989 episodes), was
+collected and analyzed once.
+
+![success with and without compensation](docs/figures/v03c_compensation.png)
+
+| R5, success pooled over b = 0.2, 0.3, 0.5 | SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|
+| No compensation | 0.58 | 0.55 | 0.60 |
+| Compensated, told the true b | 0.81 | 0.90 | 0.80 |
+| **Difference** [95% CI] | **+0.225** [+0.175, +0.275] | **+0.349** [+0.302, +0.394] | **+0.194** [+0.143, +0.243] |
+| Difference, told 0.7 b (secondary) | +0.060 [+0.006, +0.115] | +0.194 [+0.140, +0.245] | +0.077 [+0.023, +0.130] |
+| Difference, told 1.3 b (secondary) | +0.015 [−0.040, +0.070] | +0.207 [+0.154, +0.258] | +0.074 [+0.020, +0.127] |
+
+- **Compensation raises success in all three tasks** (primary test, supported; the rule required
+  two). It narrows the loss but does not remove it: at b = 0.5 success is 0.71–0.89, against
+  0.94–0.97 at b = 1e-4 without compensation.
+- **It costs little when there is almost no backlash** (safety test, passed). At b = 1e-4, pooled
+  over tasks, the difference is −0.011 [−0.030, +0.008], inside the registered 5-point margin.
+  By task (secondary) it is 0.00 in SCENE3 and LIVING_ROOM2 and −0.035 [−0.066, −0.005] in SCENE4,
+  so a small cost there is likely.
+- **It depends on knowing b.** With b wrong by 30% either way, SCENE4 keeps a bit over half of
+  the gain, LIVING_ROOM2 about 40%, and SCENE3 a quarter or less. In SCENE3
+  at b = 0.5, a compensator told 1.3 b did worse than none (0.41 against 0.52).
+
+This is an idealized compensator: it reads motor and link positions without noise or delay, in the
+same model that produces the backlash. Whether it works on a real joint is a hardware question.
+All numbers: [`results/v03c_R5/summary.md`](results/v03c_R5/summary.md).
+
 ## How backlash is simulated
 
 ![architecture](docs/figures/architecture.png)
@@ -183,9 +217,12 @@ sim/            transmission model + diagnostics wrapper, regression tests (incl
                 timing check (sim/scripts/check_transmission_timing.py)
 analysis/       frozen analysis scripts, v0.2 runner (v02_confirmatory.py) and figures
                 (plot_v02.py), feature correction, reproduce_all.sh for v0.1.1
-data/           v02/: the v0.2 per-episode CSVs, hashes and collection log;
+data/           v02/: the v0.2 per-episode CSVs, hashes and collection log; v03a/, v03c_R5/:
+                the v0.3 confirmatory replicates; v03b_pilot/, v03c_pilot/: exploratory pilots;
                 everything else: the v0.1.1 CSVs, kept unchanged as the record behind the erratum
-results/        v02_R3/: confirmatory analysis output; v02_R2/: validation run
+results/        v02_R3/, v03a_R4/, v03c_R5/: confirmatory analysis output; v02_R2/: validation run;
+                v03b_pilot/, v03c_pilot/: pilot summaries
+models/         frozen v0.3a monitors
 hardware/       printed rig v2: STLs + parametric CAD, BOM, build guide, Pico firmware,
                 logging + analysis (tested on a simulated rig), pre-registered protocols
 docs/           pre-registration, validation and freeze record, how to collect data,
@@ -219,6 +256,13 @@ Reproducing v0.3a (a few seconds; output identical to `results/v03a_R4/`):
 python analysis/v03a_confirmatory.py data/v03a
 ```
 
+Reproducing v0.3c (a few seconds; output identical to `results/v03c_R5/`):
+
+```bash
+python analysis/v03c_confirmatory.py data/v03c_R5
+python analysis/plot_v03c.py
+```
+
 Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md).
 Building the rig: [`hardware/README.md`](hardware/README.md).
 
@@ -249,12 +293,13 @@ how it was found.
       transmission state), confirmed on a new replicate ([pre-registration](docs/preregistration-v0.3a.md))
 - [x] v0.3b pilot: randomized intervention on flagged episodes; neither intervention helped,
       so no confirmatory run ([result](docs/plan-v0.3.md#v03b-does-acting-on-the-monitor-help))
-- [ ] v0.3c: backlash compensation in the transmission; does the drop in success move to larger b?
-      Helped in all three tasks in a pilot; confirmation on R5 is
-      [pre-registered](docs/preregistration-v0.3c.md)
-
-Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
+- [x] v0.3c: backlash compensation in the transmission, confirmed on a new replicate
+      ([pre-registration](docs/preregistration-v0.3c.md))
+- [ ] v0.4: all ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
+- [ ] More policies, and a comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
+
+v0.3 plan and pilots: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
 
 ## Citing
 
@@ -266,7 +311,7 @@ Plan: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
   year         = {2026},
   howpublished = {\url{https://github.com/anna-jaekyung-lee/vla-backlash-benchmark}},
   doi          = {10.5281/zenodo.25036796},
-  note         = {Version 0.2.0}
+  note         = {Version 0.3.0}
 }
 ```
 

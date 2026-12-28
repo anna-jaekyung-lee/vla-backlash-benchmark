@@ -185,6 +185,18 @@ run followed. The monitor itself worked online. Lesson: an outside change to a c
 policy's commands is something the policy then reacts to; a remedy is more likely to work below
 the policy (v0.3c, compensation in the transmission) than between the policy and the robot.
 
+**26. A compensator that underestimated b trapped the motor in the gap (v0.3c, Dec 2026).**
+Told 0.7 b, the compensator pulled the motor to a point inside the gap and held it there, so the
+joint transmitted no torque and the end-effector path error rose from 16–34 mm to 118–150 mm.
+Found on a scripted robosuite motion before the confirmatory run. *Fix:* the compensator switches
+off once the motor passes the assumed flank. With the true b the output is unchanged bit for bit,
+so the pilot stayed valid. Tests now cover wrong estimates in both directions.
+
+**27. Compensation below the policy worked where changing its commands did not (v0.3c, Dec 2026).**
+On R5 it raised success under large backlash in all three tasks, SCENE3 included, where the
+monitor had not worked. The gain shrinks a lot when b is wrong by 30%, so on hardware the limit is
+likely to be how well b can be identified. All 48 jobs finished without reruns.
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs

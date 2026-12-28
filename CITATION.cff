@@ -13,7 +13,7 @@ identifiers:
     value: 10.5281/zenodo.25036796
     description: "Concept DOI: all versions, resolves to the latest"
 license: MIT
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-12-28"
 keywords:
   - vision-language-action

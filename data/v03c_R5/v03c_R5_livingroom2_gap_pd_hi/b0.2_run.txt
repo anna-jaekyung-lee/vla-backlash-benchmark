@@ -1,0 +1,1 @@
+rep=R5 task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket taskkey=livingroom2 b=0.2 seed=202612283 n_episodes=200 n_envs=5 arm=gap_pd_hi compensation=gap_pd backlash_scale=1.3 freeze=8b104a40be7a8580920a2c79b9aac75f7e3b0900

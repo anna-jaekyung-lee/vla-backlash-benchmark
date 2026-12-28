@@ -23,6 +23,9 @@ identical.
 | `v03_fit_monitor.py` | fits the per-task monitors on R1–R3 and writes `models/v03_monitor_<task>.json` (frozen for v0.3a) |
 | `v03a_confirmatory.py <root>` | pre-registered v0.3a analysis of R4 ([`../docs/preregistration-v0.3a.md`](../docs/preregistration-v0.3a.md)) |
 | `v03b_pilot_summary.py <root>` | exploratory summary of the v0.3b intervention pilot |
+| `v03c_pilot_summary.py <root>` | exploratory summary of the v0.3c compensation pilot |
+| `v03c_confirmatory.py <root>` | pre-registered v0.3c analysis of R5 ([`../docs/preregistration-v0.3c.md`](../docs/preregistration-v0.3c.md)); expects the `sim/` files frozen in commit `8b104a4` |
+| `plot_v03c.py` | the v0.3c figure |
 | `v03_monitor_lib.py` | shared: model fitting, risk, tie-aware flagging |
 
 Tests: `pytest analysis/tests`.
