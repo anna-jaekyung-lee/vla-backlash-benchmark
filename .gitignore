@@ -37,5 +37,6 @@ results/*
 !results/v04_R6/
 !results/v05_pilot/
 !results/v05_R7R8/
+!results/v06_pilot/
 results/v02_R*/*.csv
 results/v03a_R4/*.csv

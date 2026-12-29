@@ -33,6 +33,7 @@ identical.
 | `v05_pilot_summary.py <root>` | exploratory summary of the v0.5 sensing pilot, with the plan's go/stop rule |
 | `v05_confirmatory.py <root>` | pre-registered v0.5 analysis of R7 and R8 ([`../docs/preregistration-v0.5.md`](../docs/preregistration-v0.5.md)); expects the `sim/` files frozen in commit `6965338` |
 | `plot_v05.py` | the v0.5 figure |
+| `v06_pilot_summary.py <root>` | exploratory summary of the v0.6 pilot (no link-side encoder), with the plan's go/stop rule |
 | `v03_monitor_lib.py` | shared: model fitting, risk, tie-aware flagging |
 
 Tests: `pytest analysis/tests`.

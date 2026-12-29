@@ -391,8 +391,8 @@ how it was found.
       ([pre-registration](docs/preregistration-v0.4.md))
 - [x] v0.5: compensation with modeled encoders, latency and loop rate keeps the gain for both
       policies, confirmed on new replicates ([pre-registration](docs/preregistration-v0.5.md))
-- [ ] v0.6: compensation without a link-side encoder, b identified from a motor sweep
-      ([plan](docs/plan-v0.5.md#step-2-without-a-link-side-encoder))
+- [ ] v0.6: compensation without a link-side encoder (motor encoder and current only; b identified
+      with the output locked); design chosen on scripted motion, pilot planned ([plan](docs/plan-v0.6.md))
 - [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
 - [ ] A comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces

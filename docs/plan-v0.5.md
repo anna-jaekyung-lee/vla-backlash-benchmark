@@ -68,7 +68,7 @@ result can be confirmed now, and step 2 needs design work.
 
 ## Step 2: without a link-side encoder
 
-Moved to v0.6, after step 3 confirmed the sensing result on its own.
+Moved to v0.6, after step 3 confirmed the sensing result on its own: [`plan-v0.6.md`](plan-v0.6.md).
 
 Many joints have one encoder, on the motor. Then the gap cannot be measured, only predicted: b is
 identified once, by moving the motor slowly back and forth and detecting where it meets each flank

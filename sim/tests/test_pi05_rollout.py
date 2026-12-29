@@ -73,3 +73,11 @@ def test_v05_client_differs_only_in_the_factory():
     def tokens(src):
         return [ln.split("#")[0].split() for ln in src.splitlines() if ln.split("#")[0].strip()]
     assert tokens(src_old) == tokens(src_new)
+
+
+def test_v06_client_differs_only_in_the_factory():
+    import inspect
+    import rollout_pi05_v05 as v5
+    import rollout_pi05_v06 as v6
+    assert inspect.getsource(v5.worker).replace("compensation_sensing", "compensation_motor") == inspect.getsource(v6.worker)
+    assert inspect.getsource(v5.main) == inspect.getsource(v6.main)

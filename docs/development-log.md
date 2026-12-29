@@ -217,6 +217,15 @@ fine motor encoder, filters the coarse link encoder heavily, and stays off withi
 resolution of the flanks removed that. In the pilot it kept the full gain for both policies. On the
 scripted motion it still adds error at b = 0.05–0.1, which the pilot did not test; R7 and R8 do.
 
+**31. A motor-side compensator that made things worse, four times (v0.6, Dec 2026).**
+Without a link encoder the gap is estimated from the motor's encoder and current. On the scripted
+motion the first versions were worse than no compensation. A load observer read the motor's own
+acceleration as load (an Euler position update and a motor model 10-20% off), so it saw contacts
+that were not there; its velocity lagged too much for the damping term; a fixed push to finish a
+crossing hammered the flank; and the link keeps moving while the motor crosses. An oracle run with
+the true gap and contact matched v0.3c, which separated the law from the estimates. Each fix is in
+[`plan-v0.6.md`](plan-v0.6.md); the version kept stops 20% short of the estimated flank.
+
 ## Hardware
 
 **17. Wrong horn series.** Bought HNX430-N102 (XL430/XC430). The XL330 needs

@@ -51,3 +51,11 @@ noise, latency, control rate). `scripts/check_compensation_sensing.py` prints th
 `robust` law was chosen from. `scripts/setup_v05.sh` prepares the cluster checkout;
 `pi05_integration/rollout_pi05_v05.py` is the pi0.5 client with the v0.5 factory. See
 [`../docs/plan-v0.5.md`](../docs/plan-v0.5.md).
+
+## v0.6
+
+`compensation_motor.py` compensates with no link-side encoder: motor encoder and current only, with
+the motor model and b identified beforehand (output locked). `scripts/check_compensation_motor.py`
+prints the path-error table the design was chosen from. `scripts/setup_v06.sh` prepares the
+cluster checkout; `pi05_integration/rollout_pi05_v06.py` is the pi0.5 client with the v0.6 factory.
+See [`../docs/plan-v0.6.md`](../docs/plan-v0.6.md).
