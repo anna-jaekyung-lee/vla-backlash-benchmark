@@ -1,0 +1,26 @@
+{
+ "sign": 1.0,
+ "scale": 1.0,
+ "peak_deg": 35.769031270901166,
+ "peak_deg_s": 23.75478663216768,
+ "duration_s": 11.35,
+ "reversals_src": 6,
+ "reversals": 6,
+ "policy": "pi05",
+ "task": "scene4",
+ "source": "pi05_scene4_63c3da5e_0000.npz",
+ "source_sha256": "92721ff006bcb062f4e4157440c7e08f77f2aa5cd00b32572009aaa3226e5f5e",
+ "episode_success": 1,
+ "backlash_rad": 0.0001,
+ "joint": 6,
+ "reversals_by_joint": [
+  3,
+  4,
+  3,
+  5,
+  2,
+  6,
+  5
+ ],
+ "rule": "hardware/scripts/replay.py"
+}

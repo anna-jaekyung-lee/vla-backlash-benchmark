@@ -1,0 +1,1 @@
+rep=h2_replay policy=gr00t task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=1e-4 seed=202612297 n_episodes=1 n_envs=1 compensation=none

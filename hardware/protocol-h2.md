@@ -1,10 +1,13 @@
 # H2: is the simulation's transmission model right for a real geared servo? (pre-registration)
 
-29 December 2026. Pushed in two parts, both before any H2 rig data exist:
-1. **This commit** fixes the design and the rule that turns recorded policy episodes into rig
-   profiles ([`scripts/replay.py`](scripts/replay.py)), before those episodes are recorded.
-2. A **second commit** adds the replay profiles and the analysis code (`analysis/fit_h2.py`, tested
-   on the simulated rig) before H2a data are collected, and the current-mode code before H2b.
+29 December 2026. Pushed in parts, each before the data it governs:
+1. **Part 1** fixed the design and the rule that turns recorded policy episodes into rig profiles
+   ([`scripts/replay.py`](scripts/replay.py)), before those episodes were recorded.
+2. **Part 2** (this version) adds the six replay profiles and the H2a analysis
+   ([`analysis/fit_h2.py`](analysis/fit_h2.py), tested on the simulated rig) and the H2a run plan
+   (`scripts/run_plan.py h2`), before any H2a data. Changes from part 1 are in the deviation log.
+3. **Part 3** will add the current-mode code, its safety cut-off and the H2b analysis, before any
+   H2b data.
 
 H2 starts after H1 has met its rig-validity criteria. The setup, exclusion rules and deviation log of
 [`protocols.md`](protocols.md) apply unless stated here.
@@ -50,11 +53,15 @@ H2 tests the model's form and gives ranges, not Panda parameters. The paper will
   - The horn angle (through the U2D2) and the rotor angle (through the Pico) are read separately.
     At 45 deg/s, 5 ms of skew is 0.22 deg, a fifth of L1's free play, enough for a friction term
     to absorb it.
-  - The skew is estimated per session from that session's training trials. These are samples in
-    contact, where the horn has moved at least b + 1 deg past its last turning point.
-  - The method: cross-correlate the horn and rotor velocities (lags ±30 ms, peak refined by a
-    parabola), fix the skew for the session, and shift the rotor stream by it in every trial.
-  - The skew is reported.
+  - A rotor stream lagging by s widens the measured free play by 2·v·s at horn speed v. So s is
+    estimated per session from steady contact at two speeds: (b(45) − b(10)) / (2 × 35 deg/s).
+    - b(v) is the plateau difference (samples at least 8 deg past a turning point, as in H1) of the
+      session's `char` (10 deg/s) and fast-triangle (45 deg/s) trials, per level; s is the median
+      over levels.
+    - In sessions without them (the H3 session), the H3 schedule K=4 at 15 and 45 deg/s is used.
+  - The rotor stream is shifted by s in every trial of the session, and s is reported.
+  - b for the models is then the `char` plateau difference after alignment. Without alignment, 5 ms
+    of skew widens L1's free play by 0.1 deg.
 - **Statistical units.** Trials on one servo are not independent. Confidence intervals come from a
   bootstrap over servos (3 clusters, 10,000 draws): a drawn servo brings all its trials. With
   three servos the intervals are wide, and they are reported as they come out.
@@ -115,8 +122,8 @@ S, F and P are each judged against it.
 
 | Result | Reading |
 |---|---|
-| S adequate, F no better | the simulation's class fits this rig |
-| F improves on S and is adequate | the simulation needs Coulomb friction on the load side |
+| S adequate | the simulation's class fits this rig, with the parameters fitted here; if F also improves on S, friction is reported as a further improvement |
+| S not adequate, F improves on S and is adequate | the simulation needs Coulomb friction on the load side |
 | no class adequate | the class misses something (compliance, servo lag, the collar); reported as such, and the sensitivity ranges are widened accordingly |
 
 **Secondary (no rule):**
@@ -185,8 +192,10 @@ place first:
 | H2a held out: triangles L0-L3 × 2, replay 6 × L1-L3 | 26 | 12 min |
 | H2b, rotor off (after H2a on all servos) | 16 | 10 min |
 
-**Order:** H2a trials are run in an order randomized with seed 20261229 + 100 × servo, and H2b with
-the same plus 1.
+**Order:** changing level means lifting the rotor, so, as in H1, the level order is randomized and
+then the trials within each level. The `char` trial comes first at each level, and the others follow
+in random order. Seed 20261229 + 100 × servo for H2a, the same plus 1 for H2b. The fast triangle is
+the `char` builder with other parameters, logged as `char_a25_v45_c5`.
 
 ## What the results will be used for (fixed now)
 
@@ -200,8 +209,47 @@ the same plus 1.
 - **Motor-side compensation.** The v0.6 idea is tried on the rig as an exploratory test: XL330
   encoder and current against the rotor encoder, with real friction.
 
+## Replay profiles (recorded 29 December 2026, after part 1)
+
+[`profiles/replay/`](profiles/replay/); sources and their hashes in `profiles/replay/source/`. All six
+episodes succeeded; none needed scaling.
+
+| Profile | Joint | Reversals | Duration | Peak |
+|---|---|---|---|---|
+| gr00t_scene3 | 2 | 6 | 12.2 s | 51.0 deg, 27 deg/s |
+| gr00t_scene4 | 4 | 7 | 12.2 s | 53.1 deg, 34 deg/s |
+| gr00t_livingroom2 | 3 | 8 | 12.8 s | 21.9 deg, 20 deg/s |
+| pi05_scene3 | 6 | 8 | 12.2 s | 36.5 deg, 24 deg/s |
+| pi05_scene4 | 6 | 6 | 11.3 s | 35.8 deg, 24 deg/s |
+| pi05_livingroom2 | 6 | 8 | 13.5 s | 32.9 deg, 42 deg/s |
+
+## What the simulated rig showed (before any H2 data)
+
+The analysis was run on the rig stand-in (`scripts/rig_io.py`: rotor inertia 8.6e-5 kg m², contact
+20 N m/rad) with a 3 ms stream lag, three simulated servos, at L2:
+
+- **With Coulomb friction (0.004 N m):**
+  - F improved on S on both outcomes.
+  - F recovered friction 0.0039-0.0040 N m.
+  - The skew came out 2.6 ms and b 2.86-2.88 deg.
+- **With viscous damping only (1e-3 N m s/rad, no friction):**
+  - F did not improve on S on either outcome.
+  - S recovered the damping within 10%.
+- **In both cases S was adequate.** A re-fitted viscous term can stand in for friction on this
+  rig, so the class label matters less than the fitted values: how quickly the load stops in the
+  gap is what transfers to the simulation.
+
+Tests: [`tests/test_h2.py`](tests/test_h2.py).
+
 ## Deviation log
 
-| Date | Change | Reason |
-|---|---|---|
-| | | |
+All entries are from 29 December 2026, before any H2 data.
+
+| Change from part 1 | Reason |
+|---|---|
+| Skew from free play at two speeds, not from velocity cross-correlation over contact samples | On the simulated rig the cross-correlation was biased by 2-8 ms by impact transients; the two-speed estimate was within 0.5 ms |
+| b measured after alignment | Skew widens the plateau difference by 2·v·s |
+| S and F fitted from a grid of starts | A single start found a local minimum (k = 140 for a stand-in with k = 20), which made F look better than S on a load without friction |
+| Interpretation: "S adequate" decides the first row whether or not F improves | In both stand-ins S was adequate; a ratio alone would have read as "the simulation needs friction" for a fit that is already within the margin |
+| Fast triangle logged as `char_a25_v45_c5`; trials randomized within levels | It shared the file tag `char` with the free-play trial; levels need a rotor lift |
+| H2b code and analysis moved to part 3 | H2b runs after H2a on all servos |

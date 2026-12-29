@@ -1,0 +1,26 @@
+{
+ "sign": -1.0,
+ "scale": 1.0,
+ "peak_deg": 21.930925565583024,
+ "peak_deg_s": 20.15302695823218,
+ "duration_s": 12.75,
+ "reversals_src": 8,
+ "reversals": 8,
+ "policy": "gr00t",
+ "task": "livingroom2",
+ "source": "gr00t_livingroom2_4d6d8ba5_0000.npz",
+ "source_sha256": "f2634165f980dc4eee30e1f40c6287869136015b0232b1267e92905a2a8318ab",
+ "episode_success": 1,
+ "backlash_rad": 0.0001,
+ "joint": 3,
+ "reversals_by_joint": [
+  3,
+  6,
+  8,
+  5,
+  6,
+  6,
+  3
+ ],
+ "rule": "hardware/scripts/replay.py"
+}

@@ -1,0 +1,26 @@
+{
+ "sign": -1.0,
+ "scale": 1.0,
+ "peak_deg": 32.948871818462095,
+ "peak_deg_s": 42.1368687369057,
+ "duration_s": 13.450000000000001,
+ "reversals_src": 8,
+ "reversals": 8,
+ "policy": "pi05",
+ "task": "livingroom2",
+ "source": "pi05_livingroom2_2e74988d_0000.npz",
+ "source_sha256": "ee5cea4bdca80586ed75fb516fba88fe893b0a2a977e35d30feb83d930ff6536",
+ "episode_success": 1,
+ "backlash_rad": 0.0001,
+ "joint": 6,
+ "reversals_by_joint": [
+  3,
+  7,
+  3,
+  7,
+  6,
+  8,
+  3
+ ],
+ "rule": "hardware/scripts/replay.py"
+}

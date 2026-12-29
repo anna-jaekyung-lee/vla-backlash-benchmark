@@ -1,0 +1,1 @@
+rep=h2_replay policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=1e-4 seed=202612298 n_episodes=1 n_envs=1 compensation=none

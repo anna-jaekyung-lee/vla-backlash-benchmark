@@ -73,7 +73,9 @@ def characterization(amp=25.0, speed=10.0, cycles=5, tau=0.15):
     t, x = _segments(2 * cycles, seg_time, speed, tau)
     x = _scale_travel(x, 4 * amp * cycles)
     x = x - (x.max() + x.min()) / 2
-    return Profile("char", t, x, dict(amp=amp, speed=speed, cycles=cycles, tau=tau))
+    default = (amp, speed, cycles, tau) == (25.0, 10.0, 5, 0.15)
+    name = "char" if default else f"char_a{amp:g}_v{speed:g}_c{cycles}"     # e.g. H2's fast triangle
+    return Profile(name, t, x, dict(amp=amp, speed=speed, cycles=cycles, tau=tau))
 
 
 def reversal_schedule(K, travel=480.0, speed=15.0, tau=0.15):

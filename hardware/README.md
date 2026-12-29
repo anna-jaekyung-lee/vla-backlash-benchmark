@@ -261,6 +261,8 @@ scripts/                 dxl_scan / dxl_set_id / dxl_read_status / dxl_configure
                          encoder_check / run_trial / run_plan / rig_io (hardware + simulated rig) / profiles
                          replay (H2: recorded policy joint motion -> rig profiles)
 analysis/analyze_rig.py  free play (H1), encoder linearity, H3 metrics and models, plots
+analysis/fit_h2.py       H2a: the simulation's transmission model (with and without friction) against the rig
+profiles/replay/         H2 policy replay profiles and their recorded sources
 tests/                   pytest suite against the simulated rig
 data/                    raw trials, rig_config.json (home positions), results/
 protocols.md             pre-registered experiments (H1, H3)

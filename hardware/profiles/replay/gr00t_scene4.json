@@ -1,0 +1,26 @@
+{
+ "sign": 1.0,
+ "scale": 1.0,
+ "peak_deg": 53.104119252190614,
+ "peak_deg_s": 34.41844724219045,
+ "duration_s": 12.200000000000001,
+ "reversals_src": 7,
+ "reversals": 7,
+ "policy": "gr00t",
+ "task": "scene4",
+ "source": "gr00t_scene4_b77baeab_0000.npz",
+ "source_sha256": "8693fe0ba5c8d76d56947e0017bbe72c3eac835643bf5be8a66e4d76d504eec6",
+ "episode_success": 1,
+ "backlash_rad": 0.0001,
+ "joint": 4,
+ "reversals_by_joint": [
+  3,
+  4,
+  5,
+  7,
+  4,
+  6,
+  2
+ ],
+ "rule": "hardware/scripts/replay.py"
+}

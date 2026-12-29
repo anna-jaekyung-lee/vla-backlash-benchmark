@@ -1,0 +1,1 @@
+rep=h2_replay policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket taskkey=livingroom2 b=1e-4 seed=202612298 n_episodes=1 n_envs=1 compensation=none
