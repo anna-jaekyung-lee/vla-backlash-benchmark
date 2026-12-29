@@ -283,6 +283,15 @@ replicates were collected and analyzed once: R7 (GR00T, 12,187 episodes) and R8 
 The sensors are modeled, not measured, and the compensator is still told b. The next step removes
 the link-side encoder. All numbers: [`results/v05_R7R8/summary.md`](results/v05_R7R8/summary.md).
 
+**What the compensation results do not show.** In v0.3c to v0.5 the compensator is tested against
+the transmission model it was built on: a clean dead zone of known width, a frictionless motor, and
+motor inertia (1.0 kg m² on every joint), contact stiffness and damping that were set, not measured.
+Closing a gap quickly in that model is expected to recover success, for any policy, so the gains
+show that the mechanism works in this model, and their size depends on those values. Backlash
+compensation itself is an old topic in control (e.g. Nordin and Gutman, Automatica 2002). Measuring
+real backlash and friction on a servo (H1, H2) and redoing the estimates across the measured ranges
+comes before any claim about their size.
+
 ## Repository
 
 ```
@@ -394,9 +403,10 @@ how it was found.
 - [x] v0.6 pilot: compensation without a link-side encoder (motor encoder and current only; b
       identified with the output locked) kept 25-57% of the gain and hurt GR00T at b = 0.1, so no
       confirmatory run ([result](docs/plan-v0.6.md#pilot-result))
-- [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
-- [ ] A comparison with published failure detectors
-- [ ] H2: identify the transmission model on hardware, replay simulated torque traces
+- [ ] Next, in order: H1 on the rig; H2, the transmission model against a real servo
+      ([pre-registration](hardware/protocol-h2.md)); a simulation sensitivity analysis over the
+      measured ranges; then the paper
+- [ ] On hold until then: all ten LIBERO-10 tasks; a comparison with published failure detectors
 
 v0.3 plan and pilots: [`docs/plan-v0.3.md`](docs/plan-v0.3.md).
 

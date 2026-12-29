@@ -7,6 +7,8 @@ It is built to run the pre-registered experiments in [`protocols.md`](protocols.
 - **H1**: does the rig produce the backlash it was designed for, repeatably, on every servo?
 - **H3**: at fixed backlash and matched motion vigor, does the number of direction reversals
   on its own degrade transmission fidelity? (The simulation could not separate the two.)
+- **H2** ([`protocol-h2.md`](protocol-h2.md)): does the simulation's transmission model, with or
+  without friction, predict the rig? Tested on chirps, fast triangles and recorded policy motion.
 
 > **Status (Dec 2026): designed and tested in simulation; not yet printed.**
 > Every script runs against a simulated rig (`--sim`) and the analysis recovers known backlash
@@ -257,10 +259,12 @@ cad/render_preview.py    assembly_preview.png
 firmware/pico_mt6835/    main.py for the Pico (MicroPython)
 scripts/                 dxl_scan / dxl_set_id / dxl_read_status / dxl_configure / find_home
                          encoder_check / run_trial / run_plan / rig_io (hardware + simulated rig) / profiles
+                         replay (H2: recorded policy joint motion -> rig profiles)
 analysis/analyze_rig.py  free play (H1), encoder linearity, H3 metrics and models, plots
 tests/                   pytest suite against the simulated rig
 data/                    raw trials, rig_config.json (home positions), results/
-protocols.md             pre-registered experiments
+protocols.md             pre-registered experiments (H1, H3)
+protocol-h2.md           pre-registered H2: the simulation's transmission model against the rig
 BOM.csv                  everything to buy or borrow
 ```
 

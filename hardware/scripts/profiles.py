@@ -10,6 +10,8 @@ rest and starts moving in the + direction (the rotor is seated on the + flank be
                                          for every K; oscillates between -L/2 and +L/2, L = travel/K
   linearity(span, speed)                 one slow pass forward and back (encoder vs servo over a turn)
   chirp(f0, f1, amp, duration)           H2 identification data (sine sweep)
+  replay:file=<csv>                      H2 held-out data: a recorded policy joint (replay.py); the
+                                         exception to the rules above, it is played as recorded
 """
 import math
 from dataclasses import dataclass, field
@@ -98,8 +100,15 @@ def chirp(f0=0.2, f1=3.0, amp=10.0, duration=40.0):
 
 
 def from_spec(spec):
-    """'char' | 'char:amp=25,speed=10,cycles=5' | 'h3:K=16,speed=15' | 'linearity' | 'chirp'"""
+    """'char' | 'char:amp=25,speed=10,cycles=5' | 'h3:K=16,speed=15' | 'linearity' | 'chirp'
+    | 'replay:file=<path>' (H2 policy replay, hardware/scripts/replay.py)"""
     name, _, rest = spec.partition(":")
+    if name == "replay":
+        import replay
+        key, _, path = rest.partition("=")
+        if key != "file" or not path:
+            raise ValueError("use replay:file=<path to a replay .csv>")
+        return replay.load(path)
     kw = {}
     for item in filter(None, rest.split(",")):
         k, v = item.split("=")
