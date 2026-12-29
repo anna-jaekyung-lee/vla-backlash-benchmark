@@ -1,0 +1,1 @@
+rep=pilot_v06 policy=gr00t task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=0.1 seed=202612295 n_episodes=100 n_envs=5 arm=motor_poor compensation=gap_pd motor=poor

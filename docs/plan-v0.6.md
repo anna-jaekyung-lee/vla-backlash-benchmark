@@ -87,6 +87,34 @@ each policy, (1) its gain over `none`, pooled over b = 0.3 and 0.5, has a 95% CI
 least 2 of 3 tasks, and (2) at b = 0.1, pooled over tasks, it does not lower success significantly.
 Otherwise stop, record the result, and rethink before any confirmatory run.
 
+## Pilot result
+
+**29 December 2026: stop.** 72 jobs, 7,343 episodes, all self-checks passed
+([`results/v06_pilot/summary.md`](../results/v06_pilot/summary.md)). The calibration found b within
+0.5% at every level. Gain over no compensation, pooled over b = 0.3 and 0.5:
+
+| | GR00T: SCENE3 | SCENE4 | LIVING_ROOM2 | pi0.5: SCENE3 | SCENE4 | LIVING_ROOM2 |
+|---|---|---|---|---|---|---|
+| `exact` | +0.27 | +0.52 | +0.13 | +0.41 | +0.26 | +0.08 |
+| `motor` | +0.10 | +0.23 | +0.05 | +0.23 | +0.07 | +0.02 |
+| `motor_poor` | +0.01 | +0.27 | +0.12 | +0.14 | +0.14 | +0.05 |
+
+- **The rule was not met.** `motor` kept a significant gain in 2 of 3 tasks for GR00T and 1 of 3 for
+  pi0.5, and 25-57% of the gain of `exact`.
+- **It hurt GR00T at b = 0.1:** -0.138 [-0.206, -0.068] pooled over tasks, mostly in SCENE3 (success
+  0.36 against 0.69). With pi0.5, +0.013 [-0.043, +0.070].
+- **`motor` was on more often than `exact`** (26-41% of the time against 17-35%) and pushed 1.2-1.9
+  times the torque, as on the scripted motion when the gap estimate was wrong: it pushes when the
+  joint is already in contact.
+- **`motor_poor` did better than `motor`** at b = 0.1 (GR00T -0.045 [-0.110, +0.021], pi0.5 +0.067
+  [+0.015, +0.119]) and in four of the six task cells at b = 0.3-0.5. Its observer is slower (20 Hz
+  against 60) and its contact threshold higher, so it reacts less to what may be false contacts.
+  This is a hypothesis from a pilot that was not designed to test it; `motor_poor` was not the arm
+  the rule was written for, and choosing it now would mean choosing on this data.
+
+No confirmatory run. Compensation that keeps the gain here needs a link-side encoder (v0.5); from
+the motor side alone, this design keeps part of it and can cost success where the gap is small.
+
 ## Limits known in advance
 
 - Only the compensator is restricted to the motor side. The arm's controller (OSC) and the policy

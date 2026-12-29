@@ -7,6 +7,13 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v06_pilot/`: v0.6 pilot, no link-side encoder (valid, exploratory)
+
+`v06_pilot_<policy>_<task>_<arm>/b<value>.csv`, policy `gr00t` or `pi05`, arm `none`, `exact`,
+`motor`, `motor_poor`; b = 0.1, 0.3, 0.5; base seeds 202612295 (GR00T) and 202612296 (pi0.5). The
+motor-only arms log `comp_motor` and the calibration (`comp_b_hat*`, `comp_motor_*_hat`). Hashes:
+`pilot_sha256.txt`. Summary: `python analysis/v06_pilot_summary.py data/v06_pilot`.
+
 ## `v05_R7R8/`: v0.5 replicates R7 (GR00T) and R8 (pi0.5) (valid, confirmatory)
 
 Collected after the v0.5 pre-registration (commit `6965338`). `v05_<rep>_<task>_<arm>/b<value>.csv`,

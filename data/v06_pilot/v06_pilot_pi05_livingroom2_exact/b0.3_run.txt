@@ -1,0 +1,1 @@
+rep=pilot_v06 policy=pi05_libero openpi=215abfb217dbac7d5f1273282331b9b1866c0479 task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket b=0.3 seed=202612296 n_episodes=100 n_envs=5 arm=exact compensation=gap_pd motor=none

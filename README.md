@@ -294,11 +294,11 @@ analysis/       frozen analysis scripts, v0.2 runner (v02_confirmatory.py) and f
 data/           v02/: the v0.2 per-episode CSVs, hashes and collection log; v03a/, v03c_R5/:
                 the v0.3 confirmatory replicates; v03b_pilot/, v03c_pilot/: exploratory pilots;
                 v04_*: pi0.5 nominal check, pilot and confirmatory replicate R6; v05_*: sensing pilot
-                and confirmatory replicates R7 (GR00T) and R8 (pi0.5);
+                and confirmatory replicates R7 (GR00T) and R8 (pi0.5); v06_pilot/: motor-only pilot;
                 everything else: the v0.1.1 CSVs, kept unchanged as the record behind the erratum
 results/        v02_R3/, v03a_R4/, v03c_R5/, v04_R6/, v05_R7R8/: confirmatory analysis output; v02_R2/:
-                validation run; v03b_pilot/, v03c_pilot/, v04_pi05_*, v05_pilot/: nominal check and
-                pilot summaries
+                validation run; v03b_pilot/, v03c_pilot/, v04_pi05_*, v05_pilot/, v06_pilot/: nominal
+                check and pilot summaries
 models/         frozen v0.3a monitors
 hardware/       printed rig v2: STLs + parametric CAD, BOM, build guide, Pico firmware,
                 logging + analysis (tested on a simulated rig), pre-registered protocols
@@ -391,8 +391,9 @@ how it was found.
       ([pre-registration](docs/preregistration-v0.4.md))
 - [x] v0.5: compensation with modeled encoders, latency and loop rate keeps the gain for both
       policies, confirmed on new replicates ([pre-registration](docs/preregistration-v0.5.md))
-- [ ] v0.6: compensation without a link-side encoder (motor encoder and current only; b identified
-      with the output locked); design chosen on scripted motion, pilot planned ([plan](docs/plan-v0.6.md))
+- [x] v0.6 pilot: compensation without a link-side encoder (motor encoder and current only; b
+      identified with the output locked) kept 25-57% of the gain and hurt GR00T at b = 0.1, so no
+      confirmatory run ([result](docs/plan-v0.6.md#pilot-result))
 - [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
 - [ ] A comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces
