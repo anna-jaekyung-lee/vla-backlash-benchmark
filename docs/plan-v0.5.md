@@ -68,6 +68,8 @@ result can be confirmed now, and step 2 needs design work.
 
 ## Step 2: without a link-side encoder
 
+Moved to v0.6, after step 3 confirmed the sensing result on its own.
+
 Many joints have one encoder, on the motor. Then the gap cannot be measured, only predicted: b is
 identified once, by moving the motor slowly back and forth and detecting where it meets each flank
 (from motor velocity and current), and the gap is tracked with a model between reversals. Designed
@@ -77,3 +79,10 @@ after step 1, on the scripted motion first, with its own pilot.
 
 Replicates R7 (GR00T) and R8 (pi0.5), in [`preregistration-v0.5.md`](preregistration-v0.5.md).
 Step 2 gets its own pilot and confirmatory run.
+
+**Result (29 December 2026): both hypotheses supported for both policies.** 24,187 episodes, all
+integrity checks passed, analyzed once ([`results/v05_R7R8/summary.md`](../results/v05_R7R8/summary.md)).
+`good` sensing raised success over no compensation in all three tasks for each policy (pooled over
+tasks, +0.328 for GR00T and +0.262 for pi0.5, against +0.309 and +0.241 with exact sensing) and
+passed the safety test (−0.006 and −0.004 at b = 1e-4). At b = 0.1 it did not significantly lower success in
+any task, despite the extra path error seen on scripted motion.

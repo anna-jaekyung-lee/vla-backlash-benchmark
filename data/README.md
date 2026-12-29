@@ -7,6 +7,14 @@
 > transmission model that integrated its motor 25× faster than real time. The files are
 > kept unchanged as the record behind the erratum.
 
+## `v05_R7R8/`: v0.5 replicates R7 (GR00T) and R8 (pi0.5) (valid, confirmatory)
+
+Collected after the v0.5 pre-registration (commit `6965338`). `v05_<rep>_<task>_<arm>/b<value>.csv`,
+rep `R7` (GR00T, base seed 202612293) or `R8` (pi0.5, base seed 202612294, openpi commit `215abfb`),
+arm `none`, `exact`, `good`, `poor`; b = 1e-4, 0.1, 0.3, 0.5. About 200 episodes per file, 400 at
+b = 1e-4; 24,187 in all. Hashes: `R7R8_sha256.txt`. Analysis:
+`python analysis/v05_confirmatory.py data/v05_R7R8`.
+
 ## `v05_pilot/`: v0.5 sensing pilot (valid, exploratory)
 
 `v05_pilot_<policy>_<task>_<arm>/b<value>.csv`, policy `gr00t` or `pi05`, arm `none`, `exact`,

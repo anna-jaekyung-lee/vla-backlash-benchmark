@@ -1,0 +1,1 @@
+rep=R7 policy=gr00t task=LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket taskkey=livingroom2 b=0.3 seed=202612293 n_episodes=200 n_envs=5 arm=none compensation=none sensing=none freeze=69653381d2959acce58209c1198f787c5f3467d4

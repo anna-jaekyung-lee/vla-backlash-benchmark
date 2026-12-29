@@ -6,7 +6,7 @@ A joint-torque backlash model for LIBERO/robosuite with per-episode
 diagnostics, a frozen statistical pipeline, and a printed single-joint rig for
 measuring backlash on real servos.
 
-**Status:** v0.4 · pre-registered simulation results for two policies · hardware rig build in progress
+**Status:** v0.5 · pre-registered simulation results for two policies, with modeled sensors · hardware rig build in progress
 
 > **v0.2 replaces the v0.1.1 simulation results.** Two errors affected the
 > v0.1.1 data. The transmission model integrated its motor 25× faster than real
@@ -243,6 +243,46 @@ The comparison between policies is descriptive: pi0.5 executes 5 actions per chu
 pi0.5 starts each episode with 10 idle steps. The compensator is the same idealized one as in v0.3c.
 All numbers: [`results/v04_R6/summary.md`](results/v04_R6/summary.md).
 
+## Results (v0.5): compensation with realistic sensing
+
+The compensator in v0.3c and v0.4 read the simulation's motor and link angles exactly. In v0.5 it
+reads them through modeled sensors ([`sim/compensation_sensing.py`](sim/compensation_sensing.py)):
+`good` has a 14-bit link encoder with noise, a 12-bit motor encoder behind the 100:1 gear, 1 ms of
+latency, a 1 kHz loop and velocities from differencing; `poor` has coarser, noisier encoders, 4 ms
+of latency and a 500 Hz loop. With noisy readings the v0.3c law turned noise into torque, so a
+revised law was chosen on scripted motion before any policy ran ([plan](docs/plan-v0.5.md)). After a
+pilot (7,344 episodes), the test was [pre-registered](docs/preregistration-v0.5.md) and two new
+replicates were collected and analyzed once: R7 (GR00T, 12,187 episodes) and R8 (pi0.5, 12,000).
+
+![compensation with modeled sensors, GR00T and pi0.5](docs/figures/v05_sensing.png)
+
+| Success pooled over b = 0.3, 0.5 | No compensation | Compensated, `good` sensing | **Difference** [95% CI] | `good` minus `exact` (secondary) |
+|---|---|---|---|---|
+| GR00T, SCENE3 | 0.515 | 0.811 | **+0.296** [+0.233, +0.356] | +0.051 [−0.005, +0.107] |
+| GR00T, SCENE4 | 0.419 | 0.870 | **+0.451** [+0.391, +0.506] | −0.010 [−0.056, +0.036] |
+| GR00T, LIVING_ROOM2 | 0.537 | 0.775 | **+0.238** [+0.173, +0.299] | +0.018 [−0.040, +0.076] |
+| pi0.5, SCENE3 | 0.475 | 0.877 | **+0.402** [+0.342, +0.459] | +0.040 [−0.009, +0.089] |
+| pi0.5, SCENE4 | 0.690 | 0.973 | **+0.283** [+0.234, +0.331] | +0.005 [−0.020, +0.030] |
+| pi0.5, LIVING_ROOM2 | 0.873 | 0.973 | **+0.100** [+0.064, +0.138] | +0.018 [−0.009, +0.045] |
+
+- **Modeled sensors kept the gain, for both policies and in all three tasks** (primary test supported
+  3 of 3 for each; the rule required two). Pooled over tasks, `good` sensing raised success by +0.328
+  [+0.292, +0.363] for GR00T and +0.262 [+0.232, +0.291] for pi0.5; with exact sensing, +0.309 and
+  +0.241.
+- **The sensors cost nothing measurable.** `good` minus `exact` ranged from −0.010 to +0.051, every
+  CI including 0. `poor` sensing also kept the gain: +0.326 [+0.290, +0.361] (GR00T) and +0.239
+  [+0.208, +0.270] (pi0.5), pooled.
+- **No measurable cost at near-zero backlash** (safety test passed for both): −0.006 [−0.024, +0.012]
+  for GR00T and −0.004 [−0.015, +0.007] for pi0.5.
+- **No measurable harm from `good` sensing at b = 0.1**, the level the pilot skipped and where the sensors added path error on
+  scripted motion. Pooled over tasks `good` still helped, +0.051 [+0.016, +0.086] (GR00T) and +0.068
+  [+0.040, +0.098] (pi0.5), mostly from SCENE3. Of the 72 secondary contrasts against no
+  compensation, one had a CI below 0: pi0.5, `poor`, LIVING_ROOM2 at b = 0.1, −0.025
+  [−0.057, −0.001].
+
+The sensors are modeled, not measured, and the compensator is still told b. The next step removes
+the link-side encoder. All numbers: [`results/v05_R7R8/summary.md`](results/v05_R7R8/summary.md).
+
 ## Repository
 
 ```
@@ -253,10 +293,12 @@ analysis/       frozen analysis scripts, v0.2 runner (v02_confirmatory.py) and f
                 (plot_v02.py), feature correction, reproduce_all.sh for v0.1.1
 data/           v02/: the v0.2 per-episode CSVs, hashes and collection log; v03a/, v03c_R5/:
                 the v0.3 confirmatory replicates; v03b_pilot/, v03c_pilot/: exploratory pilots;
-                v04_*: pi0.5 nominal check, pilot and confirmatory replicate R6;
+                v04_*: pi0.5 nominal check, pilot and confirmatory replicate R6; v05_*: sensing pilot
+                and confirmatory replicates R7 (GR00T) and R8 (pi0.5);
                 everything else: the v0.1.1 CSVs, kept unchanged as the record behind the erratum
-results/        v02_R3/, v03a_R4/, v03c_R5/, v04_R6/: confirmatory analysis output; v02_R2/:
-                validation run; v03b_pilot/, v03c_pilot/, v04_pi05_*: nominal check and pilot summaries
+results/        v02_R3/, v03a_R4/, v03c_R5/, v04_R6/, v05_R7R8/: confirmatory analysis output; v02_R2/:
+                validation run; v03b_pilot/, v03c_pilot/, v04_pi05_*, v05_pilot/: nominal check and
+                pilot summaries
 models/         frozen v0.3a monitors
 hardware/       printed rig v2: STLs + parametric CAD, BOM, build guide, Pico firmware,
                 logging + analysis (tested on a simulated rig), pre-registered protocols
@@ -305,6 +347,13 @@ python analysis/v04_confirmatory.py data/v04_R6
 python analysis/plot_v04.py
 ```
 
+Reproducing v0.5 (a few seconds; output identical to `results/v05_R7R8/`):
+
+```bash
+python analysis/v05_confirmatory.py data/v05_R7R8
+python analysis/plot_v05.py
+```
+
 Collecting rollouts with GR00T + LIBERO: [`docs/reproduce.md`](docs/reproduce.md); with pi0.5:
 [`sim/pi05_integration/`](sim/pi05_integration/) and [`docs/plan-v0.4.md`](docs/plan-v0.4.md).
 Building the rig: [`hardware/README.md`](hardware/README.md).
@@ -340,9 +389,10 @@ how it was found.
       ([pre-registration](docs/preregistration-v0.3c.md))
 - [x] v0.4: the compensation result holds for pi0.5, confirmed on a new replicate
       ([pre-registration](docs/preregistration-v0.4.md))
-- [ ] v0.5: compensation with realistic sensing (pilot: kept the gain for both policies;
-      confirmation [pre-registered](docs/preregistration-v0.5.md)), then without a link-side encoder
-      ([plan](docs/plan-v0.5.md))
+- [x] v0.5: compensation with modeled encoders, latency and loop rate keeps the gain for both
+      policies, confirmed on new replicates ([pre-registration](docs/preregistration-v0.5.md))
+- [ ] v0.6: compensation without a link-side encoder, b identified from a motor sweep
+      ([plan](docs/plan-v0.5.md#step-2-without-a-link-side-encoder))
 - [ ] All ten LIBERO-10 tasks; does a monitor work on a task it was not fit on?
 - [ ] A comparison with published failure detectors
 - [ ] H2: identify the transmission model on hardware, replay simulated torque traces

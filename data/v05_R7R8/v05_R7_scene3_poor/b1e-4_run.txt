@@ -1,0 +1,1 @@
+rep=R7 policy=gr00t task=KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it taskkey=scene3 b=1e-4 seed=202612293 n_episodes=400 n_envs=5 arm=poor compensation=gap_pd sensing=poor freeze=69653381d2959acce58209c1198f787c5f3467d4
